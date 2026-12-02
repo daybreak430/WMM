@@ -322,7 +322,7 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
     val tabSpace = tabHeight + NavigationBottomGap + NavigationTopGap
     LedgerScreenFrame(
         refined, tab,
-        showStatsArtwork = tab == Tab.STATS && route == null && snapshot != null && !openError,
+        showHeaderArtwork = route == null && snapshot != null && !openError,
     ) {
         Scaffold(
             containerColor = Color.Transparent,

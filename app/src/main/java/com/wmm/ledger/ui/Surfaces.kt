@@ -14,13 +14,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,16 +52,16 @@ private val ActionShape = RoundedCornerShape(17.dp)
 private val SummaryShape = RoundedCornerShape(27.dp)
 
 @Composable
-internal fun LedgerScreenFrame(refined: Boolean, tab: Tab, showStatsArtwork: Boolean, content: @Composable () -> Unit) {
+internal fun LedgerScreenFrame(refined: Boolean, tab: Tab, showHeaderArtwork: Boolean, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         // 底栏切换时背景和内容同一帧更新，同一标签内的详情仍可过渡。
-        key(tab) { LedgerBackdrop(refined, showStatsArtwork) }
+        key(tab) { LedgerBackdrop(refined, tab, showHeaderArtwork) }
         content()
     }
 }
 
 @Composable
-private fun LedgerBackdrop(refined: Boolean, showStatsArtwork: Boolean) {
+private fun LedgerBackdrop(refined: Boolean, tab: Tab, showHeaderArtwork: Boolean) {
     val dark = LocalLedgerDark.current
     val animation = tween<Color>(PAGE_TRANSITION_MS)
     val top = animateColorAsState(when {
@@ -91,8 +88,12 @@ private fun LedgerBackdrop(refined: Boolean, showStatsArtwork: Boolean) {
         else -> Color.White.copy(alpha = .58f)
     }, animation, label = "背景亮部")
     val distance = animateDpAsState(if (refined) 280.dp else 330.dp, tween(PAGE_TRANSITION_MS), label = "背景渐变高度")
-    val artwork = if (showStatsArtwork) ImageBitmap.imageResource(R.drawable.header_stats_artwork) else null
-    val artworkTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val artwork = if (showHeaderArtwork) ImageBitmap.imageResource(
+        when (tab) {
+            Tab.LEDGER -> R.drawable.header_balance_artwork
+            Tab.STATS -> R.drawable.header_stats_artwork
+        },
+    ) else null
     Canvas(Modifier.fillMaxSize()) {
         drawRect(Brush.verticalGradient(0f to top.value, .52f to middle.value, 1f to base.value, endY = distance.value.toPx()))
         drawRect(Brush.radialGradient(
@@ -100,7 +101,7 @@ private fun LedgerBackdrop(refined: Boolean, showStatsArtwork: Boolean) {
             center = Offset(size.width * .83f, 4.dp.toPx()),
             radius = 218.dp.toPx(),
         ))
-        if (artwork != null) drawStatsArtwork(artwork, dark, artworkTop)
+        if (artwork != null) drawPageHeaderArtwork(artwork, tab, dark)
     }
 }
 

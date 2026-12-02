@@ -3,34 +3,31 @@ package com.wmm.ledger.ui
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-private val BalanceArtworkHeight = 158.dp
-private val StatsArtworkHeight = 88.dp
-
 internal fun DrawScope.drawBalanceArtwork(artwork: ImageBitmap, dark: Boolean) {
     drawHeaderArtwork(
         artwork,
-        maxWidth = minOf(size.width * .56f, 238.dp.toPx()),
-        maxHeight = minOf(size.height, BalanceArtworkHeight.toPx()),
-        top = 0,
-        rightBleed = 12.dp.toPx(),
-        alpha = if (dark) .53f else .72f,
+        maxWidth = minOf(size.width * .63f, 270.dp.toPx()),
+        maxHeight = minOf(size.height, 126.dp.toPx()),
+        top = -28.dp.roundToPx(),
+        rightBleed = 3.dp.toPx(),
+        alpha = if (dark) .16f else .28f,
     )
 }
 
-internal fun DrawScope.drawStatsArtwork(artwork: ImageBitmap, dark: Boolean, statusBarHeight: Dp) {
+internal fun DrawScope.drawPageHeaderArtwork(artwork: ImageBitmap, tab: Tab, dark: Boolean) {
+    val ledger = tab == Tab.LEDGER
     drawHeaderArtwork(
         artwork,
-        maxWidth = size.width * .46f,
-        maxHeight = minOf(size.height, StatsArtworkHeight.toPx()),
-        top = statusBarHeight.roundToPx(),
-        rightBleed = 5.dp.toPx(),
-        alpha = if (dark) .55f else .74f,
+        maxWidth = minOf(size.width * if (ledger) .70f else .75f, 305.dp.toPx()),
+        maxHeight = minOf(size.height, if (ledger) 168.dp.toPx() else 193.dp.toPx()),
+        top = 0,
+        rightBleed = 1.dp.toPx(),
+        alpha = if (dark) .27f else .60f,
     )
 }
 
