@@ -14,10 +14,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,8 +42,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.wmm.ledger.R
 
 val PagePadding = 20.dp
 val CardShape = RoundedCornerShape(22.dp)
@@ -49,16 +55,16 @@ private val ActionShape = RoundedCornerShape(17.dp)
 private val SummaryShape = RoundedCornerShape(27.dp)
 
 @Composable
-internal fun LedgerScreenFrame(refined: Boolean, tab: Tab, showHeaderPattern: Boolean, content: @Composable () -> Unit) {
+internal fun LedgerScreenFrame(refined: Boolean, tab: Tab, showStatsArtwork: Boolean, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         // 底栏切换时背景和内容同一帧更新，同一标签内的详情仍可过渡。
-        key(tab) { LedgerBackdrop(refined, tab, showHeaderPattern) }
+        key(tab) { LedgerBackdrop(refined, showStatsArtwork) }
         content()
     }
 }
 
 @Composable
-private fun LedgerBackdrop(refined: Boolean, tab: Tab, showHeaderPattern: Boolean) {
+private fun LedgerBackdrop(refined: Boolean, showStatsArtwork: Boolean) {
     val dark = LocalLedgerDark.current
     val animation = tween<Color>(PAGE_TRANSITION_MS)
     val top = animateColorAsState(when {
@@ -85,6 +91,8 @@ private fun LedgerBackdrop(refined: Boolean, tab: Tab, showHeaderPattern: Boolea
         else -> Color.White.copy(alpha = .58f)
     }, animation, label = "背景亮部")
     val distance = animateDpAsState(if (refined) 280.dp else 330.dp, tween(PAGE_TRANSITION_MS), label = "背景渐变高度")
+    val artwork = if (showStatsArtwork) ImageBitmap.imageResource(R.drawable.header_stats_artwork) else null
+    val artworkTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Canvas(Modifier.fillMaxSize()) {
         drawRect(Brush.verticalGradient(0f to top.value, .52f to middle.value, 1f to base.value, endY = distance.value.toPx()))
         drawRect(Brush.radialGradient(
@@ -92,20 +100,16 @@ private fun LedgerBackdrop(refined: Boolean, tab: Tab, showHeaderPattern: Boolea
             center = Offset(size.width * .83f, 4.dp.toPx()),
             radius = 218.dp.toPx(),
         ))
-        if (showHeaderPattern) {
-            when (tab) {
-                Tab.LEDGER -> drawLedgerContours(dark)
-                Tab.STATS -> drawStatsHeaderPattern(dark)
-            }
-        }
+        if (artwork != null) drawStatsArtwork(artwork, dark, artworkTop)
     }
 }
 
 @Composable
-fun BalancePanel(showHeaderPattern: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun BalancePanel(showHeaderArtwork: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalLedgerDark.current
     val refined = LocalLedgerRefinement.current
+    val artwork = if (showHeaderArtwork) ImageBitmap.imageResource(R.drawable.header_balance_artwork) else null
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = if (refined) RoundedCornerShape(24.dp) else SummaryShape,
@@ -128,7 +132,7 @@ fun BalancePanel(showHeaderPattern: Boolean = false, content: @Composable Column
                     center = Offset(size.width * .89f, size.height * .14f),
                     radius = size.width * .48f,
                 ))
-                if (showHeaderPattern) drawLedgerContours(dark, onBalanceCard = true)
+                if (artwork != null) drawBalanceArtwork(artwork, dark)
             }
             Column(Modifier.padding(20.dp), content = content)
         }

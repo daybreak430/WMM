@@ -86,7 +86,7 @@ fun LedgerScreen(data: LedgerSnapshot, today: LocalDate, openSettings: () -> Uni
             ),
         ) {
             item("cover") {
-                BalancePanel(showHeaderPattern = true) {
+                BalancePanel(showHeaderArtwork = true) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("本月结余", Modifier.weight(1f), color = colors.onSurfaceVariant,
                             style = MaterialTheme.typography.labelLarge)

@@ -320,7 +320,10 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
     }
     val tabHeight = ledgerNavigationHeight()
     val tabSpace = tabHeight + NavigationBottomGap + NavigationTopGap
-    LedgerScreenFrame(refined, tab, showHeaderPattern = route == null && snapshot != null && !openError) {
+    LedgerScreenFrame(
+        refined, tab,
+        showStatsArtwork = tab == Tab.STATS && route == null && snapshot != null && !openError,
+    ) {
         Scaffold(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
