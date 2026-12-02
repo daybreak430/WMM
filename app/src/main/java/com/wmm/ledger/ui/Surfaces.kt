@@ -49,16 +49,16 @@ private val ActionShape = RoundedCornerShape(17.dp)
 private val SummaryShape = RoundedCornerShape(27.dp)
 
 @Composable
-internal fun LedgerScreenFrame(refined: Boolean, tabKey: String, content: @Composable () -> Unit) {
+internal fun LedgerScreenFrame(refined: Boolean, tab: Tab, showHeaderPattern: Boolean, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         // 底栏切换时背景和内容同一帧更新，同一标签内的详情仍可过渡。
-        key(tabKey) { LedgerBackdrop(refined) }
+        key(tab) { LedgerBackdrop(refined, tab, showHeaderPattern) }
         content()
     }
 }
 
 @Composable
-private fun LedgerBackdrop(refined: Boolean) {
+private fun LedgerBackdrop(refined: Boolean, tab: Tab, showHeaderPattern: Boolean) {
     val dark = LocalLedgerDark.current
     val animation = tween<Color>(PAGE_TRANSITION_MS)
     val top = animateColorAsState(when {
@@ -92,11 +92,17 @@ private fun LedgerBackdrop(refined: Boolean) {
             center = Offset(size.width * .83f, 4.dp.toPx()),
             radius = 218.dp.toPx(),
         ))
+        if (showHeaderPattern) {
+            when (tab) {
+                Tab.LEDGER -> drawLedgerContours(dark)
+                Tab.STATS -> drawStatsHeaderPattern(dark)
+            }
+        }
     }
 }
 
 @Composable
-fun BalancePanel(content: @Composable ColumnScope.() -> Unit) {
+fun BalancePanel(showHeaderPattern: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalLedgerDark.current
     val refined = LocalLedgerRefinement.current
@@ -122,6 +128,7 @@ fun BalancePanel(content: @Composable ColumnScope.() -> Unit) {
                     center = Offset(size.width * .89f, size.height * .14f),
                     radius = size.width * .48f,
                 ))
+                if (showHeaderPattern) drawLedgerContours(dark, onBalanceCard = true)
             }
             Column(Modifier.padding(20.dp), content = content)
         }
