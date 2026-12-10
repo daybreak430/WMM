@@ -121,18 +121,17 @@ internal fun SettingsScreen(data: LedgerSnapshot, model: LedgerViewModel, active
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         IconBadge(Glyph.WALLET)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("资产", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                IconButton(onClick = { netAssetVisible = !netAssetVisible }, modifier = Modifier.size(44.dp)) {
-                                    LucideIcon(if (netAssetVisible) Glyph.EYE_OFF else Glyph.EYE,
-                                        MaterialTheme.colorScheme.onSurfaceVariant,
-                                        description = if (netAssetVisible) "隐藏净资产" else "显示净资产", size = 20)
-                                }
-                                LucideIcon(Glyph.RIGHT, MaterialTheme.colorScheme.onSurfaceVariant, size = 17)
+                            Text("资产", style = MaterialTheme.typography.titleMedium)
+                            Text(if (netAssetVisible) netAssetAmount else "¥••••••", Modifier.fillMaxWidth(), style = RowNumber,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { netAssetVisible = !netAssetVisible }, modifier = Modifier.size(48.dp)) {
+                                LucideIcon(if (netAssetVisible) Glyph.EYE_OFF else Glyph.EYE,
+                                    MaterialTheme.colorScheme.onSurfaceVariant,
+                                    description = if (netAssetVisible) "隐藏净资产" else "显示净资产", size = 20)
                             }
-                            // 金额独占整行，图标与两行内容整体居中对齐。
-                            Text(if (netAssetVisible) netAssetAmount else "¥••••••", style = RowNumber,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = true)
+                            LucideIcon(Glyph.RIGHT, MaterialTheme.colorScheme.onSurfaceVariant, size = 17)
                         }
                     }
                 }

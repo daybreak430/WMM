@@ -91,9 +91,11 @@ class LedgerReorderingUiTest {
             ui.onNodeWithContentDescription("个人设置").performClick()
             ui.onNodeWithContentDescription("显示净资产").performTouchInput { click() }
             val layouts = mutableListOf<TextLayoutResult>()
-            ui.onNodeWithText("¥387,443.11").assertIsDisplayed()
+            ui.onNodeWithText("¥387,443.11", useUnmergedTree = true).assertIsDisplayed()
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            assertFalse(layouts.single().hasVisualOverflow)
+            val layout = layouts.single()
+            assertFalse("金额排版溢出：${layout.size}，${layout.lineCount} 行，横向 ${layout.didOverflowWidth}，纵向 ${layout.didOverflowHeight}",
+                layout.hasVisualOverflow)
             val icon = ui.onNodeWithContentDescription("隐藏净资产")
             icon.assertIsDisplayed()
             assertTrue(icon.fetchSemanticsNode().boundsInRoot.width >= 19f * ui.density.density)
