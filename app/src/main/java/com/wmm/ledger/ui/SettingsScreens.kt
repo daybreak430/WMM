@@ -116,14 +116,16 @@ internal fun SettingsScreen(data: LedgerSnapshot, model: LedgerViewModel, active
                 GroupCard {
                     SettingsRow("资产", description = "净资产总额", icon = Glyph.WALLET,
                         endContent = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                AmountText(if (netAssetVisible) netAssetAmount else "¥••••••")
-                                IconButton(onClick = { netAssetVisible = !netAssetVisible }) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                // 固定按钮触控空间，余额较长时只压缩金额，避免眼睛图标被挤没。
+                                AmountText(if (netAssetVisible) netAssetAmount else "¥••••••",
+                                    modifier = Modifier.weight(1f), style = RowNumber.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End))
+                                IconButton(onClick = { netAssetVisible = !netAssetVisible }, modifier = Modifier.size(44.dp)) {
                                     LucideIcon(
                                         if (netAssetVisible) Glyph.EYE_OFF else Glyph.EYE,
                                         MaterialTheme.colorScheme.onSurfaceVariant,
                                         description = if (netAssetVisible) "隐藏净资产" else "显示净资产",
-                                        size = 19,
+                                        size = 20,
                                     )
                                 }
                             }

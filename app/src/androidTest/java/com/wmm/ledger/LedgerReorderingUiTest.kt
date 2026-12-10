@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -74,6 +75,22 @@ class LedgerReorderingUiTest {
             ui.waitUntil(10_000) { ui.onNodeWithContentDescription("记一笔").isDisplayed() }
             openManagement()
             assertTrue(position(names[4]).y < position(names[0]).y)
+        }
+    }
+
+    @Test fun largeNetAssetKeepsVisibilityButtonUsable() {
+        val now = System.currentTimeMillis() - 1_000
+        val account = Account("large", "SAVINGS", "储蓄卡", 38_744_311, now)
+        withLedger(LedgerSnapshot(accounts = listOf(account))) { _, _ ->
+            ui.waitUntil(10_000) { ui.onNodeWithContentDescription("个人设置").isDisplayed() }
+            ui.onNodeWithContentDescription("个人设置").performClick()
+            ui.onNodeWithContentDescription("显示净资产").performTouchInput { click() }
+            ui.onNodeWithText("¥387,443.11").assertIsDisplayed()
+            val icon = ui.onNodeWithContentDescription("隐藏净资产")
+            icon.assertIsDisplayed()
+            assertTrue(icon.fetchSemanticsNode().boundsInRoot.width >= 19f * ui.density.density)
+            icon.performTouchInput { click() }
+            ui.onNodeWithText("¥••••••").assertIsDisplayed()
         }
     }
 
