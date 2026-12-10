@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.FlowColumn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -408,11 +407,10 @@ private fun EntryTagGroup(
                     actions()
                 }
                 if (horizontalRows) {
-                    // 每列最多三项，横向浏览全部标签；拖动靠近左右边缘时同步滚动，复用原有排序持久化。
-                    FlowColumn(Modifier.fillMaxWidth().heightIn(min = 132.dp).testTag("entry-type-grid")
+                    // 三排分别按标签实际宽度延伸，拖动靠近左右边缘时同步滚动。
+                    ThreeRowTagFlow(Modifier.fillMaxWidth().heightIn(min = 132.dp).testTag("entry-type-grid")
                         .dragAutoScroll(dragState, horizontalScroll, Orientation.Horizontal)
-                        .horizontalScroll(horizontalScroll), maxItemsInEachColumn = 3,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
+                        .horizontalScroll(horizontalScroll)) { chips() }
                 } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
             }
         }

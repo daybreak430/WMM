@@ -37,7 +37,7 @@ class EntryKeyboardUiTest {
     @get:Rule val ui = createEmptyComposeRule()
 
     @Test fun defaultSceneRemainsVisibleAboveCompactPanel() {
-        val tags = listOf("早餐", "午餐", "晚餐", "宵夜", "地铁", "打车", "便利店", "百货").mapIndexed { index, name ->
+        val tags = listOf("早餐", "午餐", "晚餐", "宵夜", "地铁", "打车", "便利店", "百货", "高铁", "飞机", "住宿", "话费").mapIndexed { index, name ->
             Tag("tag-$index", Kind.EXPENSE.name, name, sortOrder = index, iconKey = "MEAL", iconColor = "AMBER")
         }
         val scenes = listOf(Scene("home", "日常", 0), Scene("trip", "出差", 1), Scene("tour", "旅游", 2))
@@ -45,6 +45,17 @@ class EntryKeyboardUiTest {
             ui.waitUntil(10_000) { ui.onNodeWithContentDescription("记一笔").isDisplayed() }
             ui.onNodeWithContentDescription("记一笔").performClick()
             ui.onNodeWithText("日常").assertIsDisplayed()
+            val longRowGap = ui.onNodeWithText("飞机").fetchSemanticsNode().boundsInRoot.left -
+                ui.onNodeWithText("便利店").fetchSemanticsNode().boundsInRoot.right
+            val shortRowGap = ui.onNodeWithText("住宿").fetchSemanticsNode().boundsInRoot.left -
+                ui.onNodeWithText("百货").fetchSemanticsNode().boundsInRoot.right
+            assertEquals(longRowGap, shortRowGap, 1f)
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val image = instrumentation.uiAutomation.takeScreenshot()
+            java.io.File(instrumentation.targetContext.cacheDir, "tag-flow.png").outputStream().use {
+                image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+            image.recycle()
             val scene = ui.onNodeWithText("日常").fetchSemanticsNode().boundsInRoot
             val account = ui.onNodeWithTag("entry-account").fetchSemanticsNode().boundsInRoot
             assertTrue(scene.bottom <= account.top)
