@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wmm.ledger.Appearance
@@ -101,16 +102,21 @@ internal fun SettingsScreen(data: LedgerSnapshot, model: LedgerViewModel, active
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item("profile") {
                 GroupCard {
-                    Row(Modifier.fillMaxWidth().padding(15.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        UserAvatar(data.profile, ::openAvatar, size = 55, description = "头像")
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(data.profile.nickname.ifBlank { "未设置昵称" }, style = MaterialTheme.typography.titleMedium)
-                            TextButton(onClick = ::openAvatar, contentPadding = PaddingValues(horizontal = 0.dp)) {
-                                Text(if (data.profile.avatar == null) "上传头像" else "更换头像")
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.weight(1f).clickable(role = Role.Button, onClick = ::openAvatar),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AvatarPortrait(data.profile, size = 48, description = null, highlighted = true)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(data.profile.nickname.ifBlank { "未设置昵称" }, style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(if (data.profile.avatar == null) "上传头像" else "更换头像",
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
                         }
-                        IconButton(onClick = { editNickname = true }) { LucideIcon(Glyph.EDIT, description = "编辑昵称") }
+                        IconButton(onClick = { editNickname = true }, modifier = Modifier.size(48.dp)) {
+                            LucideIcon(Glyph.EDIT, description = "编辑昵称", size = 20)
+                        }
                     }
                 }
             }

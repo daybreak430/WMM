@@ -94,20 +94,25 @@ internal fun PageCloseButton(onClick: () -> Unit) {
 
 @Composable
 fun UserAvatar(profile: Profile, onClick: () -> Unit, size: Int = 44, description: String = "个人设置") {
+    IconButton(onClick = onClick, modifier = Modifier.size(maxOf(size, 48).dp)) {
+        AvatarPortrait(profile, size, description)
+    }
+}
+
+@Composable
+internal fun AvatarPortrait(profile: Profile, size: Int, description: String?, highlighted: Boolean = false) {
     val image = remember(profile.avatar) {
         profile.avatar?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
     }
     val colors = MaterialTheme.colorScheme
-    IconButton(onClick = onClick, modifier = Modifier.size(maxOf(size, 48).dp)) {
-        Surface(
-            shape = CircleShape,
-            color = colors.surface,
-            modifier = Modifier.size(size.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                if (image == null) LucideIcon(Glyph.PERSON, colors.primary, description, size = 21)
-                else Image(image, description, Modifier.size(size.dp), contentScale = ContentScale.Crop)
-            }
+    Surface(
+        shape = CircleShape,
+        color = if (highlighted && image == null) colors.primaryContainer else colors.surface,
+        modifier = Modifier.size(size.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (image == null) LucideIcon(Glyph.PERSON, colors.primary, description, size = 21)
+            else Image(image, description, Modifier.size(size.dp), contentScale = ContentScale.Crop)
         }
     }
 }
