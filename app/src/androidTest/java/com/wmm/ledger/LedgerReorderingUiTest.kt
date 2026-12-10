@@ -1,5 +1,10 @@
 package com.wmm.ledger
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.test.performSemanticsAction
+import org.junit.Assert.assertFalse
+
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -85,7 +90,10 @@ class LedgerReorderingUiTest {
             ui.waitUntil(10_000) { ui.onNodeWithContentDescription("个人设置").isDisplayed() }
             ui.onNodeWithContentDescription("个人设置").performClick()
             ui.onNodeWithContentDescription("显示净资产").performTouchInput { click() }
+            val layouts = mutableListOf<TextLayoutResult>()
             ui.onNodeWithText("¥387,443.11").assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertFalse(layouts.single().hasVisualOverflow)
             val icon = ui.onNodeWithContentDescription("隐藏净资产")
             icon.assertIsDisplayed()
             assertTrue(icon.fetchSemanticsNode().boundsInRoot.width >= 19f * ui.density.density)

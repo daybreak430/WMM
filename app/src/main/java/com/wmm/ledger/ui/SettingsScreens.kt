@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -114,22 +116,24 @@ internal fun SettingsScreen(data: LedgerSnapshot, model: LedgerViewModel, active
             }
             item("assets") {
                 GroupCard {
-                    SettingsRow("资产", description = "净资产总额", icon = Glyph.WALLET,
-                        endContent = {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                // 固定按钮触控空间，余额较长时只压缩金额，避免眼睛图标被挤没。
-                                AmountText(if (netAssetVisible) netAssetAmount else "¥••••••",
-                                    modifier = Modifier.weight(1f), style = RowNumber.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End))
-                                IconButton(onClick = { netAssetVisible = !netAssetVisible }, modifier = Modifier.size(44.dp)) {
-                                    LucideIcon(
-                                        if (netAssetVisible) Glyph.EYE_OFF else Glyph.EYE,
-                                        MaterialTheme.colorScheme.onSurfaceVariant,
-                                        description = if (netAssetVisible) "隐藏净资产" else "显示净资产",
-                                        size = 20,
-                                    )
-                                }
+                    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = assets)
+                        .padding(horizontal = 14.dp, vertical = 13.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            IconBadge(Glyph.WALLET)
+                            Text("资产", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            IconButton(onClick = { netAssetVisible = !netAssetVisible }, modifier = Modifier.size(44.dp)) {
+                                LucideIcon(if (netAssetVisible) Glyph.EYE_OFF else Glyph.EYE,
+                                    MaterialTheme.colorScheme.onSurfaceVariant,
+                                    description = if (netAssetVisible) "隐藏净资产" else "显示净资产", size = 20)
                             }
-                        }, onClick = assets)
+                            LucideIcon(Glyph.RIGHT, MaterialTheme.colorScheme.onSurfaceVariant, size = 17)
+                        }
+                        // 余额单独占一行，让大额数字和固定尺寸按钮都有充足空间。
+                        Text(if (netAssetVisible) netAssetAmount else "¥••••••",
+                            Modifier.fillMaxWidth().padding(start = 52.dp, top = 4.dp), style = RowNumber,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = true)
+                    }
                 }
             }
             item("labels") {
