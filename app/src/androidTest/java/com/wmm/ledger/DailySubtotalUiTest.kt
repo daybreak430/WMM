@@ -10,6 +10,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -68,6 +69,32 @@ class DailySubtotalUiTest {
                 assertFalse(layouts.single().hasVisualOverflow)
             }
             capture("daily-subtotal-long.png")
+        }
+    }
+
+    @Test fun longTitlesAndTransferPathsWrapWithoutLosingText() {
+        val today = LocalDate.now()
+        val at = today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val tag = Tag("long", "EXPENSE", "家庭影音会员订阅费用")
+        val scene = Scene("scene", "日常生活消费")
+        val entry = Entry("entry", "EXPENSE", 5000, tag.id, null, "腾讯视频", at, today.toString(), scene.id)
+        val accounts = listOf(Account("from", "SAVINGS", "招商银行日常储蓄账户", 10000, at - 1),
+            Account("to", "CREDIT", "中国银行信用账户还款", -10000, at - 1))
+        val transfer = Transfer("transfer", 100000, "from", "to", "", at, today.toString())
+        withLedger(LedgerSnapshot(entries = listOf(entry), tags = listOf(tag), scenes = listOf(scene),
+            accounts = accounts, transfers = listOf(transfer))) { _, _ ->
+            ui.waitUntil(10_000) { ui.onNodeWithContentDescription("个人设置").isDisplayed() }
+            listOf("日常生活消费 · 家庭影音会员订阅费用", "招商银行日常储蓄账户 → 中国银行信用账户还款").forEach { title ->
+                val layouts = mutableListOf<TextLayoutResult>()
+                ui.onNode(hasScrollAction()).performScrollToNode(hasText(title))
+                ui.onNodeWithText(title).assertIsDisplayed().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                assertFalse(layouts.single().hasVisualOverflow)
+                assertTrue(layouts.single().lineCount > 1)
+            }
+            ui.onNodeWithText("退款").assertDoesNotExist()
+            capture("long-ledger.png")
+            ui.onNodeWithText("招商银行日常储蓄账户 → 中国银行信用账户还款").performClick()
+            ui.waitUntil(5_000) { ui.onNodeWithText("保存转账").isDisplayed() }
         }
     }
 

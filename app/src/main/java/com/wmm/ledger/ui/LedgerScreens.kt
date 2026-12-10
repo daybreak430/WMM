@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -191,7 +192,7 @@ internal fun LazyListScope.ledgerRows(
                             val transfer = record.transfer
                             val from = accountById[transfer.fromAccountId]?.name.orEmpty()
                             val to = accountById[transfer.toAccountId]?.name.orEmpty()
-                            LedgerRecordRow("$from → $to", "转账", transfer.note, currency(transfer.cents),
+                            LedgerRecordRow("$from → $to", null, transfer.note, currency(transfer.cents),
                                 income = false, leading = { IconBadge(Glyph.WALLET) }) { editTransfer?.invoke(transfer) }
                         }
                     }
@@ -210,14 +211,14 @@ private fun LedgerRow(entry: Entry, tag: String, icon: LabelStyle?, edit: (Entry
     val refund = entry.refundOfId != null
     val incoming = refund || entry.kind == Kind.INCOME.name
     val refined = LocalLedgerRefinement.current
-    LedgerRecordRow(tag, if (refund) "退款" else if (incoming) "收入" else "支出", entry.note,
+    LedgerRecordRow(tag, if (refund) "退款" else null, entry.note,
         (if (incoming) "+" else "−") + currency(entry.cents), incoming,
         leading = { LabelBadge(icon, if (refined) 36 else 40) }) { edit(entry) }
 }
 
 @Composable
 private fun LedgerRecordRow(
-    title: String, badge: String, note: String, amount: String, income: Boolean,
+    title: String, badge: String?, note: String, amount: String, income: Boolean,
     leading: @Composable () -> Unit, onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -229,8 +230,8 @@ private fun LedgerRecordRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(badge,
+                    softWrap = true)
+                if (badge != null) Text(badge,
                     Modifier.background(if (income) colors.primaryContainer else colors.surfaceVariant, CircleShape)
                         .padding(horizontal = 5.dp, vertical = 1.dp),
                     color = if (income) colors.primary else colors.onSurfaceVariant,
@@ -241,7 +242,7 @@ private fun LedgerRecordRow(
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        AmountText(amount, if (income) colors.primary else colors.onSurface, Modifier.weight(.70f),
+        AmountText(amount, if (income) colors.primary else colors.onSurface, Modifier.widthIn(max = 150.dp),
             style = (if (refined) LedgerFlowNumber else RowNumber).copy(textAlign = TextAlign.End))
     }
 }
