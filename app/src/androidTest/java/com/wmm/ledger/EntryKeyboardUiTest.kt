@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.geometry.Offset
 import androidx.core.view.ViewCompat
@@ -158,7 +159,7 @@ class EntryKeyboardUiTest {
             ui.waitUntil(10_000) { ui.onNodeWithContentDescription("记一笔").isDisplayed() }
             ui.onNodeWithContentDescription("记一笔").performClick()
             val top = ui.onNodeWithTag("entry-amount").fetchSemanticsNode().boundsInRoot.top
-            ui.onNodeWithText("全部类型").performScrollTo().performClick()
+            ui.onNodeWithTag("entry-type-grid").performTouchInput { swipeLeft() }
             ui.onNodeWithText("分类35").performScrollTo().performClick().assertIsSelected()
             ui.enterAmount("9.99")
             assertEquals(top, ui.onNodeWithTag("entry-amount").fetchSemanticsNode().boundsInRoot.top, 1f)

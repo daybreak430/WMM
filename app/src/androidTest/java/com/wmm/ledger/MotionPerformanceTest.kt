@@ -12,6 +12,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wmm.ledger.data.Entry
 import com.wmm.ledger.data.Kind
@@ -62,8 +65,8 @@ class MotionPerformanceTest {
                     listOf("周", "年", "月").forEach { ui.onNodeWithText(it).performClick() }
                     ui.onNodeWithText("账本").performClick()
                     ui.onNodeWithContentDescription("记一笔").performClick()
-                    ui.onNodeWithText("全部类型").performClick()
-                    ui.onNodeWithText("收起类型").performClick()
+                    ui.onNodeWithTag("entry-type-grid").performTouchInput { swipeLeft() }
+                    ui.onNodeWithTag("entry-type-grid").performTouchInput { swipeRight() }
                     ui.onNodeWithContentDescription("关闭").performClick()
                 }
             } finally {

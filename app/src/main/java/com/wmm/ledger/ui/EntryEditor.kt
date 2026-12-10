@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.FlowColumn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -156,7 +158,6 @@ private fun IncomeExpenseEditor(
     var savingDefault by remember { mutableStateOf(false) }
     var deleteDialog by rememberSaveable { mutableStateOf(false) }
     var showScenes by rememberSaveable { mutableStateOf(false) }
-    var showTags by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var allowSimilar by remember { mutableStateOf(false) }
     var similarWarning by remember { mutableStateOf(false) }
@@ -189,7 +190,6 @@ private fun IncomeExpenseEditor(
         if (draftKindName != kindName) {
             manualTagId = null
             tagChosen = false
-            showTags = false
             draftKindName = kindName
         }
     }
@@ -238,7 +238,7 @@ private fun IncomeExpenseEditor(
             if (guess != null) Text("按记账习惯选中", color = colors.primary, style = MaterialTheme.typography.labelSmall)
             key(kind) {
                 EntryTagGroup(
-                    title = "类型", labels = tagLabels, styles = tagStyles, selected = tagId, expanded = showTags,
+                    title = "类型", labels = tagLabels, styles = tagStyles, selected = tagId, expanded = true, horizontalRows = true,
                     dragState = tagDrag, archivedTag = archivedTag,
                     save = { order, failed -> model.reorderTags(kind, order, failed) },
                     select = {
@@ -249,9 +249,6 @@ private fun IncomeExpenseEditor(
                     },
                 ) {
                     EntryTagChip("新建标签", add = true) { tagDialog = true }
-                    if (tags.size > VISIBLE_TAG_LIMIT) {
-                        EntryTagChip(if (showTags) "收起类型" else "全部类型") { showTags = !showTags }
-                    }
                 }
             }
             LedgerVisibility(kind == Kind.EXPENSE) {
@@ -374,6 +371,7 @@ private fun EntryTagGroup(
     styles: Map<String, LabelStyle>,
     selected: String?,
     expanded: Boolean,
+    horizontalRows: Boolean = false,
     dragState: DragAndDropState<String>,
     save: (List<String>, () -> Unit) -> Unit,
     select: (String) -> Unit,
@@ -388,13 +386,14 @@ private fun EntryTagGroup(
         if (expanded) labels.keys
         else (savedIds.take(VISIBLE_TAG_LIMIT) + listOfNotNull(selected?.takeIf { it in labels })).toSet()
     }
+    val horizontalScroll = rememberScrollState()
     Column(Modifier.ledgerSizeMotion()) {
         Text(title, Modifier.padding(horizontal = 1.dp),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = colors.onSurfaceVariant)
         DragAndDropContainer(dragState) {
             LookaheadScope {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val chips: @Composable () -> Unit = {
                     order.ids.filter { it in visibleIds }.forEach { id ->
                         key(id) {
                             ReorderableLedgerItem(id, order, visibleIds, dragState, save, Modifier.animateBounds(this@LookaheadScope, boundsTransform = { _, _ -> ledgerSpring() })) {
@@ -408,6 +407,13 @@ private fun EntryTagGroup(
                     }
                     actions()
                 }
+                if (horizontalRows) {
+                    // 每列最多三项，横向浏览全部标签；拖动靠近左右边缘时同步滚动，复用原有排序持久化。
+                    FlowColumn(Modifier.fillMaxWidth().heightIn(min = 132.dp).testTag("entry-type-grid")
+                        .dragAutoScroll(dragState, horizontalScroll, Orientation.Horizontal)
+                        .horizontalScroll(horizontalScroll), maxItemsInEachColumn = 3,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
+                } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
             }
         }
     }

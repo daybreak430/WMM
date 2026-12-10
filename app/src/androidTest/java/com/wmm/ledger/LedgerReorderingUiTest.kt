@@ -57,7 +57,7 @@ class LedgerReorderingUiTest {
             ui.enterAmount("2.00")
             ui.onNodeWithText("保存流水").assertIsNotEnabled()
             ui.onNodeWithText(names[1]).performClick().assertIsSelected()
-            assertTrue(position(names[0]).y < position(names[4]).y)
+            assertTrue(position(names[0]).x < position(names[4]).x)
             drag(names[0], names[4])
             waitForTagOrder(repository, listOf("tag-1", "tag-2", "tag-3", "tag-4", "tag-0"))
             ui.onNodeWithText(names[1]).assertIsSelected()

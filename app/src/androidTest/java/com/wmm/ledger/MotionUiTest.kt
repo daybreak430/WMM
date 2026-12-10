@@ -48,9 +48,7 @@ class MotionUiTest {
         withLedger(LedgerSnapshot(tags = tags, scenes = scenes)) { _, _ ->
             ui.waitUntil(10_000) { ui.onNodeWithContentDescription("记一笔").isDisplayed() }
             ui.onNodeWithContentDescription("记一笔").performClick()
-            ui.onNodeWithText("全部类型").performScrollTo().performClick()
             ui.onNodeWithText("类型11").performScrollTo().performClick()
-            ui.onNodeWithText("收起类型").performScrollTo().performClick()
             ui.onNodeWithText("场景2").performScrollTo().performClick()
             if (!ui.onNodeWithTag("entry-account").isDisplayed()) ui.onNodeWithTag("entry-account").performScrollTo()
             ui.onNodeWithTag("entry-account").assertIsDisplayed()
