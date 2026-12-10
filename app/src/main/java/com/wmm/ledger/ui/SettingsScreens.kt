@@ -116,23 +116,24 @@ internal fun SettingsScreen(data: LedgerSnapshot, model: LedgerViewModel, active
             }
             item("assets") {
                 GroupCard {
-                    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = assets)
-                        .padding(horizontal = 14.dp, vertical = 13.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            IconBadge(Glyph.WALLET)
-                            Text("资产", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                            IconButton(onClick = { netAssetVisible = !netAssetVisible }, modifier = Modifier.size(44.dp)) {
-                                LucideIcon(if (netAssetVisible) Glyph.EYE_OFF else Glyph.EYE,
-                                    MaterialTheme.colorScheme.onSurfaceVariant,
-                                    description = if (netAssetVisible) "隐藏净资产" else "显示净资产", size = 20)
+                    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = assets)
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        IconBadge(Glyph.WALLET)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("资产", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                IconButton(onClick = { netAssetVisible = !netAssetVisible }, modifier = Modifier.size(44.dp)) {
+                                    LucideIcon(if (netAssetVisible) Glyph.EYE_OFF else Glyph.EYE,
+                                        MaterialTheme.colorScheme.onSurfaceVariant,
+                                        description = if (netAssetVisible) "隐藏净资产" else "显示净资产", size = 20)
+                                }
+                                LucideIcon(Glyph.RIGHT, MaterialTheme.colorScheme.onSurfaceVariant, size = 17)
                             }
-                            LucideIcon(Glyph.RIGHT, MaterialTheme.colorScheme.onSurfaceVariant, size = 17)
+                            // 金额独占整行，图标与两行内容整体居中对齐。
+                            Text(if (netAssetVisible) netAssetAmount else "¥••••••", style = RowNumber,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = true)
                         }
-                        // 余额单独占一行，让大额数字和固定尺寸按钮都有充足空间。
-                        Text(if (netAssetVisible) netAssetAmount else "¥••••••",
-                            Modifier.fillMaxWidth().padding(start = 52.dp, top = 4.dp), style = RowNumber,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = true)
                     }
                 }
             }
