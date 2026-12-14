@@ -156,10 +156,13 @@ private fun AccountCard(account: Account, balance: Long, open: () -> Unit) {
 }
 
 @Composable
-private fun AccountDialog(account: Account?, model: LedgerViewModel, close: () -> Unit) {
+internal fun AccountDialog(
+    account: Account?, model: LedgerViewModel, creditOnly: Boolean = false,
+    onSaved: (String) -> Unit = {}, close: () -> Unit,
+) {
     var name by rememberSaveable { mutableStateOf(account?.name.orEmpty()) }
     var amount by rememberSaveable { mutableStateOf("0.00") }
-    var typeName by rememberSaveable { mutableStateOf(account?.type ?: AccountType.SAVINGS.name) }
+    var typeName by rememberSaveable { mutableStateOf(account?.type ?: if (creditOnly) AccountType.CREDIT.name else AccountType.SAVINGS.name) }
     var saving by remember { mutableStateOf(false) }
     val type = AccountType.valueOf(typeName)
     var overpaid by rememberSaveable { mutableStateOf(false) }
@@ -169,7 +172,8 @@ private fun AccountDialog(account: Account?, model: LedgerViewModel, close: () -
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(name, { if (it.length <= MAX_NAME) name = it }, Modifier.fillMaxWidth(),
                 label = { Text("账户名称") }, singleLine = true, shape = FieldShape, colors = ledgerFieldColors())
-            SettingsRow("账户类型", end = type.title) { chooseType = true }
+            if (creditOnly) Text(type.title, style = MaterialTheme.typography.bodyMedium)
+            else SettingsRow("账户类型", end = type.title) { chooseType = true }
             if (account == null) {
                 BalanceField(amount, { amount = it }, if (type.isCredit) "当前欠款" else "初始余额",
                     type.isCredit, overpaid) { overpaid = it }
@@ -178,7 +182,10 @@ private fun AccountDialog(account: Account?, model: LedgerViewModel, close: () -
     }, confirmButton = {
         TextButton(onClick = {
             saving = true
-            model.saveAccount(account?.id, type, name, parsed, close).invokeOnCompletion { saving = false }
+            model.saveAccount(account?.id, type, name, parsed) { id ->
+                close()
+                onSaved(id)
+            }.invokeOnCompletion { saving = false }
         }, enabled = validName(name.trim()) && (account != null || parsed != null) && !saving) { Text("保存账户") }
     }, dismissButton = { TextButton(onClick = close) { Text("取消") } })
     if (chooseType) {

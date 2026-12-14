@@ -76,6 +76,7 @@ import com.wmm.ledger.data.PaymentCapture
 import com.wmm.ledger.data.PaymentSource
 import com.wmm.ledger.data.Tag
 import com.wmm.ledger.data.changedOccurrenceTime
+import com.wmm.ledger.data.manualBookingTime
 import com.wmm.ledger.data.editableAmount
 import com.wmm.ledger.data.orderedScenes
 import com.wmm.ledger.data.orderedTags
@@ -154,6 +155,7 @@ private fun IncomeExpenseEditor(
     val sceneId = if (!sceneChosen && guess != null) guess.scene?.id else manualSceneId
     var tagDialog by rememberSaveable { mutableStateOf(false) }
     var newScene by rememberSaveable { mutableStateOf(false) }
+    var addingAccount by rememberSaveable { mutableStateOf(false) }
     var accountDialog by rememberSaveable { mutableStateOf(false) }
     var defaultAccountDialog by rememberSaveable { mutableStateOf(false) }
     var savingDefault by remember { mutableStateOf(false) }
@@ -216,7 +218,10 @@ private fun IncomeExpenseEditor(
         }
         saving = true
         dismissKeyboard()
-        model.saveEntry(initial?.id, kind, saveCents, selected, accountId, note, occurredAt, day,
+        val timestamp = if (initial == null && capture == null) {
+            manualBookingTime(occurredAt, day, account?.calibratedAt)
+        } else occurredAt
+        model.saveEntry(initial?.id, kind, saveCents, selected, accountId, note, timestamp, day,
             sceneId.takeIf { kind == Kind.EXPENSE }, habitArea, hasTime, back, captureId = capture?.id, allowSimilar = allowSimilar)
             .invokeOnCompletion { saving = false; allowSimilar = false }
     }
@@ -255,7 +260,9 @@ private fun IncomeExpenseEditor(
             LedgerVisibility(kind == Kind.EXPENSE) {
                 Hairline()
                 Spacer(Modifier.height(10.dp))
-                EntryTagGroup(
+                if (scenes.isEmpty()) {
+                    EntryTagChip("新建场景", add = true) { newScene = true }
+                } else EntryTagGroup(
                     title = "场景", labels = sceneLabels, styles = sceneStyles, selected = sceneId, expanded = showScenes,
                     dragState = sceneDrag, optional = true,
                     save = { order, failed -> model.reorderScenes(order, failed) },
@@ -337,7 +344,9 @@ private fun IncomeExpenseEditor(
             accountChosen = true
             accountDialog = false
         }
-        LedgerAlertDialog(onDismissRequest = { accountDialog = false }, title = { Text("关联账户") }, text = {
+        if (addingAccount) {
+            AccountDialog(null, model, onSaved = ::chooseAccount) { addingAccount = false }
+        } else LedgerAlertDialog(onDismissRequest = { accountDialog = false }, title = { Text("关联账户") }, text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 SettingsRow("默认关联账户", end = defaultAccount?.name ?: "未设置",
                     enabled = activeAccounts.isNotEmpty() && !savingDefault) { defaultAccountDialog = true }
@@ -351,8 +360,8 @@ private fun IncomeExpenseEditor(
                         chooseAccount(item.id)
                     }
                 }
-                if (available.isEmpty()) Text("暂无账户，可在资产页添加。", Modifier.padding(12.dp),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Hairline()
+                SettingsRow("添加账户", icon = Glyph.PLUS) { addingAccount = true }
             }
         }, confirmButton = { TextButton(onClick = { accountDialog = false }) { Text("关闭") } })
     }
@@ -410,7 +419,7 @@ private fun EntryTagGroup(
                 }
                 if (horizontalRows) {
                     // 三排分别按标签实际宽度延伸，拖动靠近左右边缘时同步滚动。
-                    ThreeRowTagFlow(Modifier.fillMaxWidth().heightIn(min = 132.dp).testTag("entry-type-grid")
+                    ThreeRowTagFlow(Modifier.fillMaxWidth().testTag("entry-type-grid")
                         .dragAutoScroll(dragState, horizontalScroll, Orientation.Horizontal)
                         .horizontalScroll(horizontalScroll)) { chips() }
                 } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
@@ -488,6 +497,7 @@ private fun EntryTagChip(label: String, selected: Boolean? = null, optional: Boo
             Row(Modifier.heightIn(min = 34.dp).padding(horizontal = 11.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (add) LucideIcon(Glyph.PLUS, tint, size = 16)
+                if (selected == true && style == null) Text("✓", color = tint, style = labelStyle)
                 if (style != null) LabelGlyph(style, 15, accent)
                 Text(label, style = labelStyle, color = tint)
             }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +13,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +21,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -62,11 +66,17 @@ internal fun NewLabelDialog(
         }, onFailure = { styling = false })
     }
 
+    val focus = remember { FocusRequester() }
+    val canSave = validName(name.trim()) && !styling
+    fun submit() {
+        if (canSave) onSave(name.trim(), style)
+    }
     LedgerAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LaunchedEffect(Unit) { focus.requestFocus() }
                 OutlinedTextField(
                     value = name,
                     onValueChange = {
@@ -79,12 +89,13 @@ internal fun NewLabelDialog(
                     label = { Text(fieldLabel) },
                     singleLine = true,
                     enabled = !styling,
-                    modifier = Modifier.fillMaxWidth().testTag("new-label-field"),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("new-label-field"),
                     shape = FieldShape,
                     colors = ledgerFieldColors(),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 )
-                Row(
+                if (name.isNotBlank()) Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -104,7 +115,11 @@ internal fun NewLabelDialog(
                             LucideIcon(Glyph.SPARK, MaterialTheme.colorScheme.primary, size = 18)
                         }
                         Text(
-                            if (style == null) "AI 配图标" else "重新配图标",
+                            when {
+                                style != null -> "重新配图标"
+                                provider in configuredProviders -> "AI 配图标"
+                                else -> "本机配图标"
+                            },
                             Modifier.padding(start = 4.dp),
                         )
                     }
@@ -113,8 +128,8 @@ internal fun NewLabelDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(name.trim(), style) },
-                enabled = validName(name.trim()) && !styling,
+                onClick = ::submit,
+                enabled = canSave,
             ) {
                 Text("保存")
             }

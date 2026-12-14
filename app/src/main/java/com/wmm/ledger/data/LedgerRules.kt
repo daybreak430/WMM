@@ -81,6 +81,14 @@ const val MAX_NOTE = 200
 val FIRST_DAY: LocalDate = LocalDate.of(1900, 1, 1)
 val LAST_DAY: LocalDate = LocalDate.of(2199, 12, 31)
 
+// 当天手记草稿可能早于刚创建的账户；仅此时按提交时刻入账，历史记录及付款核对保留原时间。
+internal fun manualBookingTime(
+    draftAt: Long, day: LocalDate, calibratedAt: Long?, now: Long = System.currentTimeMillis(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): Long = if (calibratedAt != null && draftAt <= calibratedAt &&
+    day == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+) now else draftAt
+
 internal fun changedOccurrenceTime(
     previousAt: Long, previousDay: LocalDate, day: LocalDate, time: LocalTime?,
     zone: ZoneId = ZoneId.systemDefault(), now: Long = System.currentTimeMillis(),

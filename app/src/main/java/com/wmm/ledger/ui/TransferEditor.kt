@@ -40,6 +40,7 @@ import com.wmm.ledger.data.accountBalances
 import com.wmm.ledger.data.editableAmount
 import com.wmm.ledger.data.isCredit
 import com.wmm.ledger.data.changedOccurrenceTime
+import com.wmm.ledger.data.manualBookingTime
 import java.time.LocalDate
 
 @Composable
@@ -61,6 +62,7 @@ internal fun TransferEditor(
     var at by rememberSaveable { mutableStateOf(initial?.occurredAt ?: capture?.bookingAt ?: System.currentTimeMillis()) }
     var dayText by rememberSaveable { mutableStateOf(initial?.day ?: LedgerRepository.bookingDay(at).toString()) }
     var hasTime by rememberSaveable { mutableStateOf(initial?.hasTime ?: false) }
+    var addingFrom by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var choosingFrom by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var deleteDialog by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -82,6 +84,9 @@ internal fun TransferEditor(
     val fromAvailable = from != null && (!from.archived || initial?.fromAccountId == from.id)
     val toAvailable = to != null && (!to.archived || initial?.toAccountId == to.id) && (capture == null || to.isCredit)
 
+    val needFrom = from == null && activeAccounts.none { it.id != toId }
+    val needTo = to == null && activeAccounts.none { it.id != fromId && (capture == null || it.isCredit) }
+
     val chooseDate = CalendarAction(day) { changedDay ->
         if (changedDay != day) {
             at = changedOccurrenceTime(at, day, changedDay, null)
@@ -95,7 +100,10 @@ internal fun TransferEditor(
         val toAccount = to ?: return@save
         saving = true
         dismissKeyboard()
-        model.saveTransfer(initial?.id, saveCents, fromAccount.id, toAccount.id, note, at, day, hasTime, back, capture?.id)
+        val timestamp = if (isNew && capture == null) {
+            manualBookingTime(at, day, maxOf(fromAccount.calibratedAt, toAccount.calibratedAt))
+        } else at
+        model.saveTransfer(initial?.id, saveCents, fromAccount.id, toAccount.id, note, timestamp, day, hasTime, back, capture?.id)
             .invokeOnCompletion { saving = false }
     }
     EntryEditorLayout(header = {
@@ -111,17 +119,17 @@ internal fun TransferEditor(
             GroupCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        EntryDetailRow("转出账户", from?.name ?: "请选择", Glyph.EXPENSE) {
+                        EntryDetailRow("转出账户", from?.name ?: if (needFrom) "添加账户" else "请选择", Glyph.EXPENSE) {
                             dismissKeyboard()
-                            choosingFrom = true
+                            if (needFrom) addingFrom = true else choosingFrom = true
                         }
                         Hairline(14)
-                        EntryDetailRow(if (capture == null) "转入账户" else "还款账户", to?.name ?: "请选择", Glyph.INCOME) {
+                        EntryDetailRow(if (capture == null) "转入账户" else "还款账户", to?.name ?: if (needTo) "添加账户" else "请选择", Glyph.INCOME) {
                             dismissKeyboard()
-                            choosingFrom = false
+                            if (needTo) addingFrom = false else choosingFrom = false
                         }
                     }
-                    if (capture == null) TextButton(
+                    if (capture == null && fromAvailable && toAvailable) TextButton(
                         modifier = Modifier.padding(end = 8.dp)
                             .semantics { contentDescription = "交换转出和转入账户" },
                         onClick = {
@@ -133,10 +141,6 @@ internal fun TransferEditor(
                     ) { Text("交换") }
                 }
             }
-            if (activeAccounts.size < 2 && isNew) {
-                Text("转账需要两个账户，可在个人设置的资产页添加。",
-                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
         }
     }, composer = { compact ->
         EntryComposer(amount, { amount = amountKey(amount, it) }, "保存转账", cents != null && fromAvailable && toAvailable &&
@@ -146,7 +150,15 @@ internal fun TransferEditor(
             EntryMetaButton("日期", dateLabel, Glyph.CALENDAR, Modifier.testTag("entry-date")) { dismissKeyboard(); chooseDate() }
         }
     })
-    choosingFrom?.let { outgoing ->
+    fun selectAccount(outgoing: Boolean, id: String) {
+        if (outgoing) fromId = id else toId = id
+        choosingFrom = null
+    }
+    val creating = addingFrom
+    if (creating != null) {
+        AccountDialog(null, model, creditOnly = capture != null && !creating,
+            onSaved = { selectAccount(creating, it) }) { addingFrom = null }
+    } else choosingFrom?.let { outgoing ->
         val originalId = if (outgoing) initial?.fromAccountId else initial?.toAccountId
         val otherId = if (outgoing) toId else fromId
         val options = data.accounts.filter { (!it.archived || it.id == originalId) && it.id != otherId &&
@@ -156,11 +168,10 @@ internal fun TransferEditor(
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(options, key = { it.id }) { account ->
                         SettingsRow(account.name, description = account.balanceDescription(balances[account.id] ?: 0)) {
-                            if (outgoing) fromId = account.id else toId = account.id
-                            choosingFrom = null
+                            selectAccount(outgoing, account.id)
                         }
                     }
-                    if (options.isEmpty()) item { Text("暂无其他可用账户", Modifier.padding(14.dp)) }
+                    item { SettingsRow("添加账户", icon = Glyph.PLUS) { addingFrom = outgoing } }
                 }
             }, confirmButton = { TextButton(onClick = { choosingFrom = null }) { Text("关闭") } })
     }

@@ -77,6 +77,7 @@ class EntryKeyboardUiTest {
             ui.onNodeWithTag("entry-date").performClick()
             InstrumentationRegistry.getInstrumentation().uiAutomation
                 .executeShellCommand("input keyevent KEYCODE_BACK").close()
+            ui.waitUntil(5_000) { ui.onNodeWithTag("amount-keypad").isDisplayed() }
             ui.onNodeWithText("保存流水").performClick()
             ui.waitUntil(10_000) { ui.onNodeWithContentDescription("记一笔").isDisplayed() }
             val saved = runBlocking { repository.snapshot() }

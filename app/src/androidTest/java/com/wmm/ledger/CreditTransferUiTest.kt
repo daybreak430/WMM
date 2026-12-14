@@ -130,6 +130,61 @@ class CreditTransferUiTest {
         }
     }
 
+    @Test fun createsBothTransferAccountsWithoutLosingDraft() {
+        withLedger(LedgerSnapshot()) { repository, _ ->
+            ui.waitUntil(10_000) { ui.onNodeWithContentDescription("记一笔").isDisplayed() }
+            ui.onNodeWithContentDescription("记一笔").performClick()
+            ui.onNodeWithText("转账").performClick()
+            ui.enterAmount("20")
+            ui.onNodeWithTag("entry-note").performClick().performTextInput("零用钱")
+            ui.onNodeWithTag("entry-note").performImeAction()
+            ui.onNodeWithText("转出账户").performClick()
+            createAccount("转出卡")
+            ui.onNodeWithText("转入账户").performClick()
+            createAccount("转入卡")
+            ui.onNodeWithText("¥ 20").assertIsDisplayed()
+            ui.onNodeWithText("保存转账").performClick()
+            ui.waitUntil(10_000) { runBlocking { repository.snapshot().transfers.size == 1 } }
+            val snapshot = runBlocking { repository.snapshot() }
+            val transfer = snapshot.transfers.single()
+            assertEquals("零用钱", transfer.note)
+            assertEquals(-2000L, snapshot.accountBalances()[transfer.fromAccountId])
+            assertEquals(2000L, snapshot.accountBalances()[transfer.toAccountId])
+        }
+    }
+
+    @Test fun createsTagWithKeyboardAndLinksNewAccountOnlyToThisEntry() {
+        withLedger(LedgerSnapshot()) { repository, _ ->
+            ui.waitUntil(10_000) { ui.onNodeWithContentDescription("记一笔").isDisplayed() }
+            ui.onNodeWithContentDescription("记一笔").performClick()
+            ui.enterAmount("12")
+            ui.onNodeWithText("新建标签").performClick()
+            ui.onNodeWithTag("new-label-field").performTextInput("茶饮")
+            ui.onNodeWithTag("new-label-field").performImeAction()
+            ui.waitUntil(10_000) { ui.onNodeWithText("茶饮").isDisplayed() }
+            ui.onNodeWithTag("entry-account").performClick()
+            ui.onNodeWithText("添加账户").performClick()
+            createAccount("零钱卡")
+            ui.onNodeWithText("保存流水").performClick()
+            ui.waitUntil(10_000) { runBlocking { repository.snapshot().entries.size == 1 } }
+            val snapshot = runBlocking { repository.snapshot() }
+            val account = snapshot.accounts.single()
+            assertEquals(false, account.isDefault)
+            assertEquals(account.id, snapshot.entries.single().accountId)
+            assertEquals(-1200L, snapshot.accountBalances()[account.id])
+        }
+    }
+
+    private fun createAccount(name: String) {
+        ui.onNodeWithText("账户名称").performTextInput(name)
+        ui.onNodeWithText("保存账户").performClick()
+        // 弹窗关闭后系统输入法仍在退场，等待自定义键盘恢复再操作保存键。
+        ui.waitUntil(10_000) {
+            !ui.onNodeWithText("账户名称").isDisplayed() && ui.onNodeWithText(name).isDisplayed() &&
+                ui.onNodeWithTag("amount-keypad").isDisplayed()
+        }
+    }
+
     @Test fun transferNeedsTwoAccountsAndSystemBackReturnsToTheOrigin() {
         withLedger(LedgerSnapshot()) { _, activity ->
             ui.waitUntil(10_000) { ui.onNodeWithContentDescription("记一笔").isDisplayed() }
@@ -137,8 +192,8 @@ class CreditTransferUiTest {
             ui.onNodeWithText("转账").performClick()
             ui.enterAmount("20")
             ui.onNodeWithText("转入账户").performClick()
-            ui.onNodeWithText("暂无其他可用账户").assertIsDisplayed()
-            ui.onNodeWithText("关闭").performClick()
+            ui.onNodeWithText("账户名称").assertIsDisplayed()
+            ui.onNodeWithText("取消").performClick()
             ui.onNodeWithText("保存转账").assertIsNotEnabled()
             activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             ui.waitUntil(10_000) { ui.onNodeWithContentDescription("记一笔").isDisplayed() }

@@ -236,8 +236,8 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         notify("已删除")
     }
 
-    fun saveAccount(id: String?, type: AccountType, name: String, amount: Long?, done: () -> Unit) =
-        perform("无法保存账户。") { repository.saveAccount(id, type, name, amount); done() }
+    fun saveAccount(id: String?, type: AccountType, name: String, amount: Long?, done: (String) -> Unit) =
+        perform("无法保存账户。") { done(repository.saveAccount(id, type, name, amount)) }
 
     fun calibrate(id: String, amount: Long, done: () -> Unit) = perform("无法校准余额。") {
         repository.calibrate(id, amount)

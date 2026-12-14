@@ -6,6 +6,15 @@ import org.junit.Test
 import java.time.LocalDate
 
 class LedgerRulesTest {
+    @Test fun onlyTodayDraftBeforeNewAccountUsesSubmissionTime() {
+        val zone = java.time.ZoneOffset.UTC
+        val today = LocalDate.ofEpochDay(0)
+        assertEquals(200L, manualBookingTime(100, today, 120, 200, zone))
+        assertEquals(100L, manualBookingTime(100, today, 90, 200, zone))
+        assertEquals(100L, manualBookingTime(100, today, null, 200, zone))
+        assertEquals(-100L, manualBookingTime(-100, today.minusDays(1), 120, 200, zone))
+    }
+
     @Test fun integerCentsRejectRoundingZeroAndOutOfRange() {
         assertEquals(123_456L, parseCents("1234.56"))
         assertEquals(9L, parseCents(".09"))

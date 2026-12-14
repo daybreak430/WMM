@@ -13,7 +13,8 @@ internal fun ThreeRowTagFlow(modifier: Modifier = Modifier, content: @Composable
         val children = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
         val gap = 8.dp.roundToPx()
         val rowWidths = IntArray(3)
-        val rowHeights = IntArray(3) { 44.dp.roundToPx() }
+        // 不为尚无标签的行预留高度，满三行后仍按原顺序横向滚动。
+        val rowHeights = IntArray(3)
         val positions = children.mapIndexed { index, child ->
             // 沿用先上后下的排序顺序，但每排独立累积宽度，不再按列中最长标签对齐。
             val row = index % 3

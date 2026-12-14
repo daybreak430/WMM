@@ -323,8 +323,10 @@ class LedgerRepository(context: Context) {
         database.withTransaction {
             val old = id?.let { dao.account(it) ?: throw LedgerError("账户已变更，请重新打开。") }
             if (old == null && (initial == null || initial !in -MAX_CENTS..MAX_CENTS)) throw LedgerError("请输入有效的初始余额。")
-            dao.save(old?.copy(type = type.name, name = trimmed)
-                ?: Account(newId(), type.name, trimmed, type.balanceFromInput(checkNotNull(initial)), System.currentTimeMillis()))
+            val saved = old?.copy(type = type.name, name = trimmed)
+                ?: Account(newId(), type.name, trimmed, type.balanceFromInput(checkNotNull(initial)), System.currentTimeMillis())
+            dao.save(saved)
+            saved.id
         }
     }
 

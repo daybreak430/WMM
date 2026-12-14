@@ -40,7 +40,7 @@ class RecordUiTest {
         ui.onNodeWithText("保存流水").assertIsNotEnabled()
         ui.onNodeWithText("新建标签").performScrollTo().performClick()
         ui.onNodeWithText("标签名称").performTextInput(tag)
-        ui.onNodeWithText("AI 配图标").performClick()
+        ui.onNodeWithText("本机配图标").performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("new-label-icon-preview").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("保存").performClick()
         ui.waitUntil(10_000) { ui.onAllNodesWithTag("new-label-field").fetchSemanticsNodes().isEmpty() }
@@ -49,7 +49,7 @@ class RecordUiTest {
         val combined = "$scene · $tag"
         ui.onNodeWithText("新建场景").performScrollTo().performClick()
         ui.onNodeWithText("场景名称").performTextInput(scene)
-        ui.onNodeWithText("AI 配图标").performClick()
+        ui.onNodeWithText("本机配图标").performClick()
         ui.waitUntil(5_000) { ui.onAllNodesWithTag("new-label-icon-preview").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText("保存").performClick()
         ui.waitUntil(10_000) { ui.onAllNodesWithTag("new-label-field").fetchSemanticsNodes().isEmpty() }
@@ -73,7 +73,7 @@ class RecordUiTest {
         ui.onNodeWithText("统计").performClick()
         ui.onNodeWithText("月").assertIsDisplayed()
         ui.onNode(hasScrollAction()).performScrollToNode(hasText(scene))
-        ui.onNodeWithText(scene).performClick()
+        ui.onNodeWithText(scene).performScrollTo().performClick()
         val sceneEntry = ui.onNode(hasText(combined) and hasText("−¥12.35"))
         ui.waitUntil(8_000) { sceneEntry.isDisplayed() }
         sceneEntry.assertIsDisplayed()
