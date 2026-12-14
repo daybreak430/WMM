@@ -54,6 +54,7 @@ import com.wmm.ledger.data.LedgerSnapshot
 import com.wmm.ledger.data.Period
 import com.wmm.ledger.data.Transfer
 import com.wmm.ledger.data.weekCashflow
+import com.wmm.ledger.data.monthlyCashflow
 import com.wmm.ledger.data.currency
 import com.wmm.ledger.data.stats
 import java.time.LocalDate
@@ -255,17 +256,25 @@ private fun LedgerRecordRow(
 
 @Composable
 fun StatsScreen(data: LedgerSnapshot, today: LocalDate, period: Period, day: LocalDate, choosePeriod: (Period) -> Unit,
-    chooseDay: (LocalDate) -> Unit, drill: (String) -> Unit, drillScene: (String) -> Unit,
+    chooseDay: (LocalDate) -> Unit, drill: (String) -> Unit, drillScene: (String?) -> Unit,
     bottomInset: Dp) {
     val summary = remember(data, period, day, today) { data.stats(period, day, today) }
     val expenseRange = "${period.name}:${summary.start}"
     // 恢复页面时同时核对区间，避免首页切换了统计范围却恢复旧区间的展开状态。
     var expandedExpenseRange by rememberSaveable(period, summary.start) { mutableStateOf("") }
     val expenseTypesExpanded = expandedExpenseRange == expenseRange
-    val calendar = CalendarAction(day, today, onSelect = chooseDay)
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    if (choosing) StatsPeriodDialog(period, day, today, { choosing = false }) {
+        choosing = false
+        chooseDay(it)
+    }
     val colors = MaterialTheme.colorScheme
     val trend = remember(data.entries, summary.start, period) {
-        if (period == Period.WEEK) data.weekCashflow(summary.start) else emptyList()
+        when (period) {
+            Period.WEEK -> data.weekCashflow(summary.start)
+            Period.YEAR -> summary.monthlyCashflow()
+            else -> emptyList()
+        }
     }
     val expenses = remember(summary) { summary.tagTotals.filter { it.tag.kind == Kind.EXPENSE.name } }
     val income = remember(summary) { summary.tagTotals.filter { it.tag.kind == Kind.INCOME.name } }
@@ -287,7 +296,7 @@ fun StatsScreen(data: LedgerSnapshot, today: LocalDate, period: Period, day: Loc
                         IconButton(onClick = { chooseDay(previous) }, enabled = previous >= FIRST_DAY) {
                             LucideIcon(Glyph.LEFT, description = "上一${period.title}")
                         }
-                        TextButton(onClick = calendar, modifier = Modifier.weight(1f)) {
+                        TextButton(onClick = { choosing = true }, modifier = Modifier.weight(1f)) {
                             LucideIcon(Glyph.CALENDAR, color = colors.primary, size = 17)
                             Text(periodLabel(period, summary.start), Modifier.padding(start = 7.dp).ledgerContentChange(expenseRange),
                                 style = MaterialTheme.typography.labelLarge)
@@ -302,18 +311,26 @@ fun StatsScreen(data: LedgerSnapshot, today: LocalDate, period: Period, day: Loc
             }
             item("rollup") {
                 Column(Modifier.ledgerContentChange(expenseRange)) {
-                    PeriodCashflowBoard(period, summary.start, summary.inProgress, Cashflow(summary.income, summary.expense))
+                    PeriodCashflowBoard(period, summary.inProgress, Cashflow(summary.income, summary.expense))
                 }
             }
-            if (period == Period.WEEK) item("week-trend") {
+            if (trend.isNotEmpty()) item("trend:$period") {
                 Box(ledgerItemMotion(Modifier.padding(top = 12.dp))) {
-                    WeekTrend(trend, day, today)
+                    CashflowTrend(trend, day, today, yearly = period == Period.YEAR)
                 }
             }
             if (summary.entries.isEmpty()) {
                 item("empty-tags") {
                     Box(Modifier.padding(top = 16.dp)) {
-                        GroupCard { EmptyPanel("这个期间没有流水", glyph = Glyph.CHART) }
+                        GroupCard {
+                            EmptyPanel("这个期间没有流水", glyph = Glyph.CHART)
+                            summary.emptyPeriodTarget?.takeIf { it <= today }?.let { latest ->
+                                Hairline(16)
+                                TextButton(onClick = { chooseDay(latest) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("查看${periodLabel(period, latest)}")
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -322,7 +339,8 @@ fun StatsScreen(data: LedgerSnapshot, today: LocalDate, period: Period, day: Loc
                 expanded = expenseTypesExpanded, toggleExpanded = {
                     expandedExpenseRange = if (expenseTypesExpanded) "" else expenseRange
                 })
-            shareSection("支出场景占比", Glyph.BOX, "scene", "支出合计", summary.expense, sceneRanks, drillScene)
+            shareSection("支出场景占比", Glyph.BOX, "scene", "支出合计", summary.expense,
+                sceneRanks, drillScene, openUnassigned = { drillScene(null) })
             shareSection("收入类型占比", Glyph.INCOME, "income", "收入合计", summary.income,
                 income.map { RankedAmount(it.tag.id, it.tag.name, it.cents) }, drill)
         }
@@ -347,15 +365,21 @@ fun periodLabel(period: Period, date: LocalDate): String = when (period) {
 fun TagDrillScreen(data: LedgerSnapshot, today: LocalDate, period: Period, day: LocalDate, id: String,
     scene: Boolean, back: () -> Unit, edit: (Entry) -> Unit) {
     val stat = remember(data, today, period, day) { data.stats(period, day, today) }
-    val filtered = stat.entries.filter { if (scene) it.sceneId == id else it.tagId == id }
+    val unassigned = scene && id.isEmpty()
+    val sceneId = id.takeUnless { unassigned }
+    val filtered = stat.entries.filter {
+        if (scene) it.kind == Kind.EXPENSE.name && it.sceneId == sceneId
+        else it.tagId == id
+    }
     val title = if (scene) data.scenes.firstOrNull { it.id == id }?.name else data.tags.firstOrNull { it.id == id }?.name
     Column {
-        PageHeader(title ?: "标签流水", back)
+        PageHeader(if (unassigned) "未标场景" else title ?: "标签流水", back)
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = PagePadding, vertical = 10.dp)) {
             item("summary") {
                 BalancePanel {
                     val colors = MaterialTheme.colorScheme
-                    Text(periodLabel(period, stat.start), color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                    val totalLabel = if (!scene && data.tags.any { it.id == id && it.kind == Kind.INCOME.name }) "收入合计" else "支出合计"
+                    Text("${periodLabel(period, stat.start)} · $totalLabel", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                     AmountText(currency(filtered.sumOf { it.cents }), modifier = Modifier.fillMaxWidth(), style = HeroNumber)
                     Text("${filtered.size} 笔", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }

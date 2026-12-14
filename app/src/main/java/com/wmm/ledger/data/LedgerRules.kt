@@ -70,6 +70,7 @@ data class PeriodStats(
     val inProgress: Boolean,
     val sceneTotals: List<SceneTotal>,
     val sceneTypeTotals: List<SceneTypeTotal>,
+    val emptyPeriodTarget: LocalDate?,
 ) {
     val net get() = income - expense
 
@@ -136,7 +137,8 @@ fun LedgerSnapshot.stats(period: Period, day: LocalDate, today: LocalDate): Peri
     val start = period.start(day)
     val end = period.step(start, 1).toString()
     val startDay = start.toString()
-    val selected = netEntries().filter { it.day >= startDay && it.day < end }
+    val net = netEntries()
+    val selected = net.filter { it.day >= startDay && it.day < end }
     val byTag = tags.associateBy { it.id }
     val totals = selected.groupBy { it.tagId }.mapNotNull { (id, entries) ->
         byTag[id]?.let { TagTotal(it, entries.sumOf(Entry::cents), entries.size) }
@@ -157,6 +159,7 @@ fun LedgerSnapshot.stats(period: Period, day: LocalDate, today: LocalDate): Peri
         selected.filter { it.kind == Kind.INCOME.name }.sumOf(Entry::cents),
         expenses.sumOf(Entry::cents),
         totals, period.start(today) == start, sceneTotals, sceneTypeTotals,
+        if (selected.isEmpty()) net.maxOfOrNull { it.day }?.let(LocalDate::parse) else null,
     )
 }
 

@@ -1,6 +1,8 @@
 package com.wmm.ledger
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performScrollTo
+import com.wmm.ledger.ui.periodLabel
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -77,7 +79,7 @@ class StatsChartsUiTest {
         }
     }
 
-    @Test fun allPeriodsKeepChartsAndHideLegacyReportActions() {
+    @Test fun singleCategoryUsesCompactRowsAcrossPeriods() {
         val today = LocalDate.now()
         val tags = listOf(Tag("expense", "EXPENSE", "餐饮"), Tag("income", "INCOME", "工资"))
         val entries = tags.mapIndexed { index, tag -> Entry("record-$index", tag.kind, 1200, tag.id, null, "", 1, today.toString()) }
@@ -91,8 +93,8 @@ class StatsChartsUiTest {
             listOf("周", "月", "年").forEach { period ->
                 list.performScrollToIndex(0)
                 ui.onNodeWithText(period).performClick()
-                list.performScrollToNode(hasContentDescription("收入类型占比环形图"))
-                ui.onNodeWithContentDescription("收入类型占比环形图").assertIsDisplayed()
+                list.performScrollToNode(hasText("工资"))
+                ui.onNodeWithContentDescription("收入类型占比环形图").assertDoesNotExist()
                 repeat(3) { list.performTouchInput { swipeUp() } }
                 ui.onNodeWithText("AI ${period}报").assertDoesNotExist()
                 ui.onNodeWithText("旧报告-$period").assertDoesNotExist()
@@ -100,6 +102,47 @@ class StatsChartsUiTest {
                 ui.onNodeWithText("设置模型").assertDoesNotExist()
             }
             assertEquals(reports, runBlocking { repository.snapshot() }.reports)
+        }
+    }
+
+    @Test fun periodPickerAndUnassignedDrillUseTheSameScope() {
+        val today = LocalDate.now()
+        val year = today.year - 1
+        val expense = Tag("meal", "EXPENSE", "餐食")
+        val income = Tag("salary", "INCOME", "收入验收")
+        val first = Entry("first", "EXPENSE", 1500, expense.id, null, "", 1, "$year-01-15")
+        val second = Entry("second", "INCOME", 3000, income.id, null, "", 2, "$year-02-10")
+        withLedger(LedgerSnapshot(tags = listOf(expense, income), entries = listOf(first, second))) { _, activity ->
+            ui.waitUntil(10_000) { ui.onNodeWithText("统计").isDisplayed() }
+            ui.onNodeWithText("统计").performClick()
+            ui.onNodeWithText("年").performClick()
+            ui.onNodeWithText("${today.year}年").performClick()
+            if ((today.year - 1900) % 12 == 0) ui.onNodeWithContentDescription("上一页").performClick()
+            ui.onNodeWithText(year.toString()).performClick()
+            ui.onNodeWithText("月度收支趋势").assertIsDisplayed()
+            ui.onNodeWithContentDescription("2月，收入 ¥30.00，支出 ¥0.00").performClick()
+            ui.onNodeWithText("2月").assertIsDisplayed()
+            val list = ui.onNode(hasScrollAction())
+            list.performScrollToNode(hasText("未标场景"))
+            ui.onNodeWithText("未标场景").performScrollTo().performClick()
+            ui.onNodeWithText("1 笔").assertIsDisplayed()
+            ui.onNodeWithText("餐食").assertIsDisplayed()
+            ui.onNodeWithText(income.name).assertDoesNotExist()
+            activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            ui.waitUntil(10_000) { ui.onNodeWithContentDescription("记一笔").isDisplayed() }
+            list.performScrollToIndex(0)
+            ui.onNodeWithText("月").performClick()
+            ui.onNodeWithText("${year}年1月").performClick()
+            ui.onNodeWithText("2月").performClick()
+            ui.onNodeWithText("${year}年2月").assertIsDisplayed()
+            ui.onNodeWithText("周").performClick()
+            val week = periodLabel(Period.WEEK, LocalDate.of(year, 2, 1))
+            ui.onNodeWithText(week).performClick()
+            ui.onNodeWithText("本周").performClick()
+            ui.onNodeWithText(periodLabel(Period.WEEK, today)).assertIsDisplayed()
+            ui.onNodeWithText("月").performClick()
+            ui.onNodeWithText("查看${year}年2月").performClick()
+            ui.onNodeWithText(income.name).assertIsDisplayed()
         }
     }
 
@@ -130,8 +173,8 @@ class StatsChartsUiTest {
             ui.onNodeWithContentDescription(sceneChart).assertIsDisplayed()
             list.performScrollToNode(unassigned)
             ui.onNode(unassigned and hasText(if (today.month == previousWeek.month) "33.3%" else "25%")).assertIsDisplayed()
-            list.performScrollToNode(hasContentDescription("收入类型占比环形图"))
-            ui.onNodeWithContentDescription("收入类型占比环形图").assertIsDisplayed()
+            list.performScrollToNode(hasText("工资"))
+            ui.onNodeWithContentDescription("收入类型占比环形图").assertDoesNotExist()
             ui.onNodeWithTag("share-toggle:expense").assertDoesNotExist()
 
             list.performScrollToIndex(0)

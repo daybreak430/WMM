@@ -383,7 +383,7 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
                                             Tab.STATS -> StatsScreen(data, today, period, day, { periodName = it.name }, {
                                                 dayText = it.toString()
                                                 followToday = it == today
-                                            }, { route = "tag:$it" }, { route = "scene:$it" }, bottomInset)
+                                            }, { route = "tag:$it" }, { route = "scene:${it.orEmpty()}" }, bottomInset)
                                         }
                                     }
                                 }

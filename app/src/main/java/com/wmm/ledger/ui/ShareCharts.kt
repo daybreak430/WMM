@@ -54,6 +54,7 @@ internal fun LazyListScope.shareSection(
     total: Long,
     ranks: List<RankedAmount>,
     open: (String) -> Unit,
+    openUnassigned: (() -> Unit)? = null,
     expanded: Boolean = true,
     toggleExpanded: (() -> Unit)? = null,
 ) {
@@ -73,7 +74,7 @@ internal fun LazyListScope.shareSection(
                 LucideIcon(icon, color = colors.primary, size = 17)
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
-            Surface(Modifier.fillMaxWidth(),
+            if (ranks.size > 1) Surface(Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp), color = colors.surface) {
                 val palette = shareColors()
                 val slices = named.take(CHART_CATEGORY_LIMIT).mapIndexed { index, row ->
@@ -101,7 +102,9 @@ internal fun LazyListScope.shareSection(
         val colors = MaterialTheme.colorScheme
         val dotColor = if (row.id == null) colors.onSurfaceVariant
             else shareColors().getOrNull(index) ?: shareOtherColor()
-        ShareRow(row, total, dotColor, index == visibleRanks.lastIndex && !collapsible, row.id?.let { id -> { open(id) } }, ledgerItemMotion())
+        val onClick = row.id?.let { id -> { open(id) } } ?: openUnassigned
+        ShareRow(row, total, dotColor, index == visibleRanks.lastIndex && !collapsible,
+            onClick, ledgerItemMotion(), single = ranks.size == 1)
     }
     if (collapsible) item("share-toggle:$key") {
         Surface(ledgerItemMotion(Modifier.fillMaxWidth()), color = MaterialTheme.colorScheme.surface,
@@ -152,12 +155,13 @@ private fun ShareRing(title: String, totalLabel: String, total: Long, slices: Li
 }
 
 @Composable
-private fun ShareRow(row: RankedAmount, total: Long, dot: Color, last: Boolean, click: (() -> Unit)?, modifier: Modifier) {
+private fun ShareRow(row: RankedAmount, total: Long, dot: Color, last: Boolean, click: (() -> Unit)?, modifier: Modifier, single: Boolean) {
     val colors = MaterialTheme.colorScheme
     val bottom = if (last) 18.dp else 0.dp
     val action = if (click == null) Modifier.semantics(mergeDescendants = true) {}
         else Modifier.clickable(role = Role.Button, onClick = click)
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(bottomStart = bottom, bottomEnd = bottom),
+    Surface(modifier.fillMaxWidth().padding(top = if (single) 10.dp else 0.dp),
+        shape = if (single) CardShape else RoundedCornerShape(bottomStart = bottom, bottomEnd = bottom),
         color = colors.surface) {
         Column {
             Row(Modifier.fillMaxWidth().heightIn(min = 57.dp).then(action).padding(horizontal = 16.dp, vertical = 9.dp),
