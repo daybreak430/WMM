@@ -67,11 +67,16 @@ internal fun LedgerSearchScreen(data: LedgerSnapshot, query: String, result: Led
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { finish() }),
             trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { change("") }) { LucideIcon(Glyph.CLOSE, description = "清空搜索") } })
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = PagePadding, vertical = 12.dp)) {
-            if (query.isNotBlank()) item("count") {
+            if (query.isNotBlank() && (result.entries.isNotEmpty() || result.transfers.isNotEmpty())) item("count") {
                 Text("${result.entries.size + result.transfers.size} 笔", modifier = Modifier.ledgerContentChange(result.entries.size + result.transfers.size), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (result.entries.isEmpty() && result.transfers.isEmpty()) item("empty") { EmptyPanel("没有找到流水") }
+            if (result.entries.isEmpty() && result.transfers.isEmpty()) item("empty") {
+                when {
+                    data.entries.isEmpty() && data.transfers.isEmpty() -> EmptyPanel("还没有流水")
+                    query.isNotBlank() -> EmptyPanel("没有找到流水", glyph = Glyph.SEARCH, action = "清空条件") { change("") }
+                }
+            }
             ledgerRows(result.entries, data.copy(transfers = result.transfers), today,
                 { finish(); edit(it) }, { finish(); editTransfer(it) })
         }
@@ -93,9 +98,14 @@ internal fun LedgerQuestionScreen(turns: List<QuestionTurn>, question: String, c
     LaunchedEffect(provider, hasKey, turns.isEmpty()) {
         if (hasKey && turns.isEmpty()) refreshSuggestions(false)
     }
+    fun configure() {
+        focus.clearFocus()
+        keyboard?.hide()
+        openModel()
+    }
     fun send(text: String, consent: Boolean = false) {
         if (text.isBlank() || busy) return
-        if (!hasKey) { openModel(); return }
+        if (!hasKey) return configure()
         if (!hasConsent && !consent) { pendingConsent = text; return }
         focus.clearFocus(); keyboard?.hide()
         submit(text.trim(), consent)
@@ -130,8 +140,6 @@ internal fun LedgerQuestionScreen(turns: List<QuestionTurn>, question: String, c
                         }
                         suggestions.error?.let { Text(it, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    } else {
-                        TextButton(onClick = openModel) { Text("配置模型") }
                     }
                 }
             }
@@ -168,8 +176,11 @@ internal fun LedgerQuestionScreen(turns: List<QuestionTurn>, question: String, c
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(question, { change(it.take(1_000)) }, modifier = Modifier.weight(1f).testTag("ledger-question"),
                 placeholder = { Text("问问自己的账本") }, maxLines = 3, shape = FieldShape, colors = ledgerFieldColors(),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { send(question) }))
-            IconButton(onClick = { send(question) }, enabled = !busy && question.isNotBlank()) {
+                keyboardOptions = KeyboardOptions(imeAction = if (hasKey) ImeAction.Send else ImeAction.Done),
+                keyboardActions = KeyboardActions(onSend = { send(question) }, onDone = { focus.clearFocus() }))
+            if (!hasKey) {
+                PrimaryAction("配置模型", ::configure)
+            } else IconButton(onClick = { send(question) }, enabled = !busy && question.isNotBlank()) {
                 LucideIcon(Glyph.EXPENSE, if (!busy && question.isNotBlank()) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.outline, "发送问题")
             }

@@ -104,13 +104,14 @@ internal fun BillImportScreen(data: LedgerSnapshot, model: LedgerViewModel, prov
                 GroupCard {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         IconBadge(Glyph.UPLOAD, emphasis = true)
-                        Text("选择账单截图或文件", style = MaterialTheme.typography.titleMedium)
-                        Text("PNG、JPG、WebP、PDF、DOCX、CSV、TXT。PDF 每次最多 8 页。",
-                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         if (hasKey) {
+                            Text("选择账单截图或文件", style = MaterialTheme.typography.titleMedium)
+                            Text("PNG、JPG、WebP、PDF、DOCX、CSV、TXT。PDF 每次最多 8 页。",
+                                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                             PrimaryAction("选择账单", { chooser.launch(BILL_MIME_TYPES) })
                         } else {
-                            PrimaryAction("设置模型", openModel)
+                            Text("账单识别需要 AI 模型", style = MaterialTheme.typography.titleMedium)
+                            PrimaryAction("配置模型", openModel)
                         }
                     }
                 }

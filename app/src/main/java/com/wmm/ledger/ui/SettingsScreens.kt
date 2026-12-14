@@ -53,6 +53,7 @@ import com.wmm.ledger.Appearance
 import com.wmm.ledger.BuildConfig
 import com.wmm.ledger.LedgerViewModel
 import com.wmm.ledger.data.Kind
+import com.wmm.ledger.data.styleLabels
 import com.wmm.ledger.data.LabelStyle
 import com.wmm.ledger.data.LedgerSnapshot
 import com.wmm.ledger.data.Provider
@@ -153,6 +154,10 @@ internal fun SettingsScreen(data: LedgerSnapshot, model: LedgerViewModel, active
                             modifier = Modifier.semantics { contentDescription = "自动记账开关" })
                     }, onClick = autoCapture)
                     Hairline(14)
+                    SettingsRow("按位置推荐分类", icon = Glyph.MAP_PIN, end = if (habitLocation) "开启" else "关闭") {
+                        if (habitLocation) model.setHabitLocation(false) else explainLocation = true
+                    }
+                    Hairline(14)
                     SettingsSwitchRow("启动时打开记一笔", openEntryOnLaunch, icon = Glyph.BOOK,
                         onToggle = model::setOpenEntryOnLaunch)
                 }
@@ -162,10 +167,6 @@ internal fun SettingsScreen(data: LedgerSnapshot, model: LedgerViewModel, active
                     SettingsRow("AI 模型", icon = Glyph.SPARK, end = if (hasKey) activeProvider.title else "未配置", onClick = openModel)
                     Hairline(14)
                     SettingsRow("AI 导入账单", icon = Glyph.UPLOAD, onClick = importBill)
-                    Hairline(14)
-                    SettingsRow("按位置推荐分类", icon = Glyph.MAP_PIN, end = if (habitLocation) "开启" else "关闭") {
-                        if (habitLocation) model.setHabitLocation(false) else explainLocation = true
-                    }
                 }
             }
             item("appearance") {
@@ -273,21 +274,21 @@ fun ModelSettings(model: LedgerViewModel, provider: Provider, providersWithKeys:
                 }
             }
             item("setup") {
-                GroupCard {
-                    SettingsRow("API Key", description = if (configured) "已保存到此设备" else "未设置",
+                if (!configured) {
+                    PrimaryAction("设置 API Key", { editKey = true }, modifier = Modifier.fillMaxWidth())
+                } else GroupCard {
+                    SettingsRow("API Key", description = "已保存到此设备",
                         enabled = testing == null) { editKey = true }
                     Hairline(14)
-                    SettingsRow(if (testing != null) "正在测试连接" else "测试连接", enabled = configured && testing == null) {
+                    SettingsRow(if (testing != null) "正在测试连接" else "测试连接", enabled = testing == null) {
                         testing = provider
                         result = null
                         scope.launch {
                             try { result = model.testModel(provider) } finally { testing = null }
                         }
                     }
-                    if (configured) {
-                        Hairline(14)
-                        SettingsRow("移除 API Key", enabled = testing == null) { removeKey = true }
-                    }
+                    Hairline(14)
+                    SettingsRow("移除 API Key", enabled = testing == null) { removeKey = true }
                 }
             }
             if (result != null) item("result") {
@@ -324,12 +325,13 @@ fun ModelSettings(model: LedgerViewModel, provider: Provider, providersWithKeys:
 
 @Composable
 fun TagsScreen(data: LedgerSnapshot, model: LedgerViewModel, back: () -> Unit) {
+    var kindName by rememberSaveable { mutableStateOf(Kind.EXPENSE.name) }
     var showStyles by rememberSaveable { mutableStateOf(false) }
     if (showStyles) {
-        LabelStylesScreen(data, model) { showStyles = false }
+        LabelStylesScreen(data, model, Kind.valueOf(kindName).title) { showStyles = false }
         return
     }
-    var kindName by rememberSaveable { mutableStateOf(Kind.EXPENSE.name) }
+    var styleId by rememberSaveable { mutableStateOf<String?>(null) }
     val kind = Kind.valueOf(kindName)
     val tags = remember(data.tags, data.entries, kind) { data.orderedTags(kind) }
     val archived = remember(data.tags, kind) { data.tags.filter { it.kind == kindName && it.archived } }
@@ -356,7 +358,11 @@ fun TagsScreen(data: LedgerSnapshot, model: LedgerViewModel, back: () -> Unit) {
                         LedgerSegments(Kind.entries, kind, { it.title }) { kindName = it.name }
                     }
                     if (tags.isEmpty() && archived.isEmpty()) {
-                        item { GroupCard { EmptyPanel("还没有${kind.title}标签", glyph = Glyph.TAG) } }
+                        item {
+                            GroupCard {
+                                EmptyPanel("还没有${kind.title}标签", glyph = Glyph.TAG, action = "创建${kind.title}标签") { edit = "new" }
+                            }
+                        }
                     }
                     items(order.ids, key = { it }) { id ->
                         ReorderableLedgerItem(
@@ -396,12 +402,23 @@ fun TagsScreen(data: LedgerSnapshot, model: LedgerViewModel, back: () -> Unit) {
             }
         }
     }
+    styleId?.let { id ->
+        data.styleLabels().firstOrNull { !it.scene && it.id == id }?.let { label ->
+            LabelStyleDialog(label, dismiss = { styleId = null }) { style ->
+                model.saveLabelIcon(label, style) { styleId = null }
+            }
+        }
+    }
     val viewing = tagsById[open] ?: archived.firstOrNull { it.id == open }
     if (viewing != null) {
         LedgerAlertDialog(onDismissRequest = { open = null }, title = { Text(viewing.name) }, text = {
             Column {
                 SettingsRow("改名", icon = Glyph.EDIT) { open = null; edit = viewing.id }
                 Hairline()
+                if (!viewing.archived) {
+                    SettingsRow("图标与颜色", icon = Glyph.TAG) { open = null; styleId = viewing.id }
+                    Hairline()
+                }
                 SettingsRow(if (viewing.archived) "恢复标签" else "归档标签", icon = Glyph.BOX) {
                     open = null
                     model.archiveTag(viewing.id, !viewing.archived)

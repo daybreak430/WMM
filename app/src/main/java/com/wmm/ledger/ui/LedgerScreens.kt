@@ -64,7 +64,7 @@ import java.util.Locale
 @Composable
 fun LedgerScreen(data: LedgerSnapshot, today: LocalDate, openSettings: () -> Unit,
     edit: (Entry) -> Unit, bottomInset: Dp, editTransfer: (Transfer) -> Unit,
-    search: () -> Unit, ask: () -> Unit) {
+    search: () -> Unit, ask: () -> Unit, record: () -> Unit) {
     val stats = remember(data, today) { data.stats(Period.MONTH, today, today) }
     val dailyTotals = remember(data.entries) { data.dailyCashflow() }
     val colors = MaterialTheme.colorScheme
@@ -109,7 +109,7 @@ fun LedgerScreen(data: LedgerSnapshot, today: LocalDate, openSettings: () -> Uni
                 }
             }
             if (data.entries.isEmpty() && data.transfers.isEmpty()) {
-                item("empty") { Box(Modifier.padding(top = 16.dp)) { GroupCard { EmptyPanel("还没有流水") } } }
+                item("empty") { Box(Modifier.padding(top = 16.dp)) { GroupCard { EmptyPanel("还没有流水", action = "记第一笔", onAction = record) } } }
             } else {
                 ledgerRows(data.entries, data, today, edit, editTransfer, dailyTotals)
             }

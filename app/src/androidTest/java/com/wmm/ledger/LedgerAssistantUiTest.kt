@@ -19,6 +19,40 @@ import org.junit.Test
 class LedgerAssistantUiTest {
     @get:Rule val ui = createEmptyComposeRule()
 
+    @Test fun firstEntryAndSearchDistinguishAnEmptyBook() {
+        withLedger(LedgerSnapshot()) { _, activity ->
+            ui.waitUntil(10_000) { ui.onNodeWithText("记第一笔").isDisplayed() }
+            ui.onNodeWithText("记第一笔").performClick()
+            ui.onNodeWithTag("amount-keypad").assertIsDisplayed()
+            activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            ui.waitUntil(10_000) { ui.onNodeWithContentDescription("搜索流水").isDisplayed() }
+            ui.onNodeWithContentDescription("搜索流水").performClick()
+            ui.onNodeWithText("还没有流水").assertIsDisplayed()
+            ui.onNodeWithText("没有找到流水").assertDoesNotExist()
+        }
+    }
+
+    @Test fun modelSetupReturnsToDraftAndImportWithoutSending() {
+        withLedger(LedgerSnapshot()) { _, _ ->
+            ui.waitUntil(10_000) { ui.onNodeWithContentDescription("问 AI").isDisplayed() }
+            ui.onNodeWithContentDescription("问 AI").performClick()
+            ui.onNodeWithTag("ledger-question").performTextInput("本月支出")
+            ui.onNodeWithText("配置模型").performClick()
+            ui.onNodeWithText("设置 API Key").assertIsDisplayed()
+            ui.onNodeWithText("测试连接").assertDoesNotExist()
+            ui.onNodeWithContentDescription("返回").performClick()
+            ui.onNodeWithTag("ledger-question").assertTextContains("本月支出")
+            ui.onNodeWithContentDescription("返回").performClick()
+            ui.onNodeWithContentDescription("个人设置").performClick()
+            ui.onNodeWithText("AI 导入账单").performScrollTo().performClick()
+            ui.onNodeWithText("选择账单").assertDoesNotExist()
+            ui.onNodeWithText("配置模型").performClick()
+            ui.onNodeWithText("设置 API Key").assertIsDisplayed()
+            ui.onNodeWithContentDescription("返回").performClick()
+            ui.onNodeWithText("账单识别需要 AI 模型").assertIsDisplayed()
+        }
+    }
+
     @Test fun generatedSuggestionsRefreshAndFillTheDraftWithoutSending() {
         val first = listOf("这个月哪天花得最多？", "最近收入主要来自哪类？", "哪些账户有待还金额？")
         val second = listOf("周末的支出多于工作日吗？", "我最近记录了几次转账？", "本月哪个场景支出最多？")
@@ -115,6 +149,9 @@ class LedgerAssistantUiTest {
             ui.onNodeWithText("记个账").assertDoesNotExist()
             ui.onNodeWithContentDescription("问 AI").assertIsDisplayed()
             ui.onNodeWithContentDescription("搜索流水").performClick()
+            ui.onNodeWithTag("ledger-search").performTextInput("不存在的分类")
+            ui.waitUntil(5_000) { ui.onNodeWithText("清空条件").isDisplayed() }
+            ui.onNodeWithText("清空条件").performClick()
             ui.onNodeWithTag("ledger-search").performTextInput("测试银行 出差 18.50 工作餐")
             ui.onNodeWithTag("ledger-search").performImeAction()
             ui.waitUntil(10_000) { ui.onNodeWithText("1 笔").isDisplayed() }

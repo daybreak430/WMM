@@ -27,6 +27,29 @@ import org.junit.Test
 class HabitsAndIconsUiTest {
     @get:Rule val ui = createEmptyComposeRule()
 
+    @Test fun individualTagCanChangeStyleWithoutBatchSetup() {
+        val tag = Tag("coffee", Kind.INCOME.name, "咖啡收入")
+        withLedger(LedgerSnapshot(tags = listOf(tag))) { repository, _ ->
+            ui.waitUntil(10_000) { ui.onNodeWithContentDescription("个人设置").isDisplayed() }
+            ui.onNodeWithContentDescription("个人设置").performClick()
+            ui.onNodeWithText("标签管理").performClick()
+            ui.onNodeWithText("创建支出标签").performClick()
+            ui.onNodeWithText("取消").performClick()
+            ui.onNodeWithText("收入").performClick()
+            ui.onNodeWithText(tag.name).performClick()
+            ui.onNodeWithText("图标与颜色").performClick()
+            ui.onNodeWithContentDescription("紫").performClick().assertIsSelected()
+            ui.onNodeWithContentDescription("饮品").performScrollTo().performClick().assertIsSelected()
+            ui.onNodeWithText("保存").performClick()
+            ui.waitUntil(8_000) {
+                runBlocking { repository.snapshot().tags.single().let { it.iconKey == "COFFEE" && it.iconColor == "VIOLET" } }
+            }
+            ui.onNodeWithText("配图标").performClick()
+            ui.onNodeWithText("收入").assertIsSelected()
+            ui.onNodeWithText(tag.name).assertIsDisplayed()
+        }
+    }
+
     @Test fun localHabitPrefillsAndLabelIconsApplyToBothTypesAndScenes() {
         val now = ZonedDateTime.now()
         val meal = Tag("meal", Kind.EXPENSE.name, "午餐")
@@ -52,7 +75,8 @@ class HabitsAndIconsUiTest {
             ui.onNodeWithContentDescription("个人设置").performClick()
             ui.onNodeWithText("标签管理").performClick()
             ui.onNodeWithText("配图标").performClick()
-            ui.onNodeWithText("AI 一键配图标").performClick()
+            if (ui.onNodeWithText("本机一键配图标").isDisplayed()) ui.onNodeWithText("本机一键配图标").performClick()
+            else ui.onNodeWithText("AI 一键配图标").performClick()
             if (ui.onNodeWithText("本机推荐").isDisplayed()) ui.onNodeWithText("本机推荐").performClick()
             ui.onNodeWithText("本机推荐预览").assertIsDisplayed()
             ui.onNodeWithText("应用 4 个").performClick()
@@ -67,7 +91,7 @@ class HabitsAndIconsUiTest {
             ui.onNodeWithTag("tag-list-icon:${meal.id}", useUnmergedTree = true).assertIsDisplayed()
             ui.onNodeWithContentDescription("返回").performClick()
             ui.onNodeWithContentDescription("返回").performClick()
-            ui.onAllNodes(hasText("工作日 · 午餐") and hasText("支出"))[0].assertIsDisplayed()
+            ui.onAllNodes(hasText("工作日 · 午餐") and hasText("−¥18.50") and hasText("街角食堂"))[0].assertIsDisplayed()
         }
     }
 

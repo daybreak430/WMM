@@ -379,7 +379,8 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
                                                 { route = "entry:${it.id}" }, bottomInset,
                                                 editTransfer = { route = "transfer:${it.id}" },
                                                 search = { parent = null; route = "search" },
-                                                ask = { parent = null; route = "ask" })
+                                                ask = { parent = null; route = "ask" },
+                                                record = { parent = null; route = "new" })
                                             Tab.STATS -> StatsScreen(data, today, period, day, { periodName = it.name }, {
                                                 dayText = it.toString()
                                                 followToday = it == today

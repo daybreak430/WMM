@@ -50,6 +50,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -525,11 +527,13 @@ internal fun EntryDetailRow(label: String, value: String, icon: Glyph, onClick: 
 fun NameDialog(title: String, label: String, original: String, allowBlank: Boolean = false,
     onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf(original) }
+    val requester = remember { FocusRequester() }
     LedgerAlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = {
+        LaunchedEffect(Unit) { requester.requestFocus() }
         OutlinedTextField(name, { if (it.length <= MAX_NAME) name = it }, label = { Text(label) }, singleLine = true,
-            modifier = Modifier.fillMaxWidth(), shape = FieldShape, colors = ledgerFieldColors(),
+            modifier = Modifier.fillMaxWidth().focusRequester(requester), shape = FieldShape, colors = ledgerFieldColors(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
     }, confirmButton = { TextButton(onClick = { onSave(name) }, enabled = validName(name.trim()) || allowBlank && name.isBlank()) {
-        Text("保存")
+        Text(if (allowBlank && original.isNotBlank() && name.isBlank()) "清除昵称" else "保存")
     } }, dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } })
 }

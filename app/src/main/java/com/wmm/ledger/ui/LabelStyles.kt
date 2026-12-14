@@ -124,14 +124,14 @@ internal fun LabelGlyph(style: LabelStyle, size: Int, tint: Color) {
 }
 
 @Composable
-internal fun LabelStylesScreen(data: LedgerSnapshot, model: LedgerViewModel, back: () -> Unit) {
+internal fun LabelStylesScreen(data: LedgerSnapshot, model: LedgerViewModel, initialSection: String, back: () -> Unit) {
     val preview by model.iconPreview.collectAsStateWithLifecycle()
     val busy by model.iconBusy.collectAsStateWithLifecycle()
     val provider by model.provider.collectAsStateWithLifecycle()
     val keys by model.providersWithKeys.collectAsStateWithLifecycle()
     val labels = remember(data.tags, data.scenes) { data.styleLabels() }
     val sections = listOf("支出", "收入", "场景")
-    var selected by rememberSaveable { mutableStateOf(sections.first()) }
+    var selected by rememberSaveable { mutableStateOf(initialSection) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var consent by rememberSaveable { mutableStateOf(false) }
 
@@ -140,9 +140,13 @@ internal fun LabelStylesScreen(data: LedgerSnapshot, model: LedgerViewModel, bac
         PageHeader("图标与颜色", back)
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(PagePadding, 10.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            item {
+            if (busy || labels.any { it.style == null }) item {
                 PrimaryAction(
-                    text = if (busy) "正在准备预览" else "AI 一键配图标",
+                    text = when {
+                        busy -> "正在准备预览"
+                        provider in keys -> "AI 一键配图标"
+                        else -> "本机一键配图标"
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !busy && labels.any { it.style == null },
                     onClick = { if (provider in keys) consent = true else model.suggestIcons(false) },
@@ -205,7 +209,7 @@ internal fun LabelStylesScreen(data: LedgerSnapshot, model: LedgerViewModel, bac
 }
 
 @Composable
-private fun LabelStyleDialog(label: StyleLabel, dismiss: () -> Unit, save: (LabelStyle?) -> Unit) {
+internal fun LabelStyleDialog(label: StyleLabel, dismiss: () -> Unit, save: (LabelStyle?) -> Unit) {
     var icon by rememberSaveable { mutableStateOf(label.style?.icon ?: LabelIcon.TAG) }
     var color by rememberSaveable { mutableStateOf(label.style?.color ?: IconColor.BLUE) }
     val colors = MaterialTheme.colorScheme
@@ -219,10 +223,10 @@ private fun LabelStyleDialog(label: StyleLabel, dismiss: () -> Unit, save: (Labe
                 }
             }
             item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 4, horizontalArrangement = Arrangement.SpaceEvenly) {
                     IconColor.entries.forEach { candidate ->
                         val active = color == candidate
-                        Box(Modifier.size(33.dp).clip(CircleShape)
+                        Box(Modifier.size(48.dp).clip(CircleShape)
                             .background(ledgerColor(if (active) colors.surfaceContainerHighest else Color.Transparent))
                             .selectable(active, interactionSource = null, indication = null, role = Role.RadioButton,
                                 onClick = { color = candidate })
@@ -234,10 +238,10 @@ private fun LabelStyleDialog(label: StyleLabel, dismiss: () -> Unit, save: (Labe
                 }
             }
             item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 5, horizontalArrangement = Arrangement.SpaceEvenly, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     LabelIcon.entries.forEach { candidate ->
                         val active = icon == candidate
-                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp))
                             .background(ledgerColor(if (active) colors.primaryContainer else colors.surfaceVariant))
                             .selectable(active, interactionSource = null, indication = null, role = Role.RadioButton,
                                 onClick = { icon = candidate }),

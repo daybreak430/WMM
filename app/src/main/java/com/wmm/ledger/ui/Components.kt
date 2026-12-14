@@ -153,11 +153,14 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, end: @Composable 
 }
 
 @Composable
-fun EmptyPanel(title: String, detail: String? = null, glyph: Glyph = Glyph.BOOK) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
+fun EmptyPanel(title: String, detail: String? = null, glyph: Glyph = Glyph.BOOK,
+    action: String? = null, onAction: (() -> Unit)? = null) {
+    val target = if (onAction == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onAction)
+    Column(Modifier.fillMaxWidth().then(target).padding(horizontal = 20.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         IconBadge(glyph)
         Text(title, style = MaterialTheme.typography.titleMedium)
+        if (action != null) Text(action, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }

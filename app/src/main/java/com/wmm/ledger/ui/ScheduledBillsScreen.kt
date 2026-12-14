@@ -53,7 +53,11 @@ internal fun ScheduledBillsScreen(data: LedgerSnapshot, back: () -> Unit, edit: 
         LazyColumn(contentPadding = PaddingValues(horizontal = PagePadding, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
             if (data.scheduledBills.isEmpty()) {
-                item { GroupCard { EmptyPanel("还没有定时账单", glyph = Glyph.CALENDAR) } }
+                item {
+                    GroupCard {
+                        EmptyPanel("还没有定时账单", glyph = Glyph.CALENDAR, action = "创建定时账单") { edit(null) }
+                    }
+                }
             }
             items(data.scheduledBills, key = ScheduledBill::id) { bill ->
                 val next = bill.nextDay()
