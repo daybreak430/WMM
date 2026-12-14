@@ -35,6 +35,7 @@ class PaymentCaptureUiTest {
                 ui.onNodeWithText("取消").performClick()
                 ui.onNodeWithContentDescription("自动记账开关").assertIsOff()
                 ui.onNodeWithText("自动记账").performScrollTo().performClick()
+                ui.onNodeWithText("付款识别 · 未开启").assertIsDisplayed()
                 ui.onNodeWithText("使用指引").performClick()
                 ui.onNodeWithText("自动记账使用指引").assertIsDisplayed()
                 InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("input keyevent KEYCODE_BACK").close()

@@ -68,12 +68,19 @@ internal fun PaymentCaptureScreen(data: LedgerSnapshot, model: PaymentCaptureVie
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    val status = when {
+        options.sources.isEmpty() -> "未选渠道"
+        !options.enabled -> "未开启"
+        !options.consent || !connected -> "等待授权"
+        else -> "已启用"
+    }
     Column(Modifier.fillMaxSize()) {
         PageHeader("自动记账", back) {
             IconButton(onClick = { clear = true }, enabled = captures.count > 0) { LucideIcon(Glyph.DELETE, description = "清除识别记录") }
         }
         LazyColumn(contentPadding = PaddingValues(horizontal = PagePadding, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item("status") { SectionTitle("付款识别 · $status") }
             item("permission") {
                 GroupCard { Column {
                     SettingsSwitchRow("自动识别付款", options.enabled, onToggle = setCaptureEnabled)
@@ -91,11 +98,15 @@ internal fun PaymentCaptureScreen(data: LedgerSnapshot, model: PaymentCaptureVie
                     SettingsRow("识别诊断", icon = Glyph.SEARCH) { diagnostics = true }
                 } }
             }
+            item("channels") { SectionTitle("识别渠道") }
             item("sources") {
                 GroupCard { Column {
                     PaymentSource.entries.forEachIndexed { index, source ->
                         if (index > 0) Hairline(14)
-                        SettingsSwitchRow(source.title, source.name in options.sources) { model.selectSource(source, it) }
+                        SettingsSwitchRow(source.title, source.name in options.sources,
+                            muted = !options.enabled || !connected || !options.consent) {
+                            model.selectSource(source, it)
+                        }
                         val account = data.accounts.firstOrNull { it.id == bindings[source] && !it.archived }
                         SettingsRow("核对时关联账户", icon = Glyph.WALLET, end = account?.name ?: "不关联") {
                             bindingSource = source.name

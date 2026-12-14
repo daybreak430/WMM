@@ -1,5 +1,7 @@
 package com.wmm.ledger.ui
 
+import com.wmm.ledger.data.fromSchedule
+
 import androidx.compose.animation.animateBounds
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -221,7 +223,7 @@ private fun IncomeExpenseEditor(
     EntryEditorLayout(header = {
         if (capture != null) PageHeader("核对${PaymentSource.valueOf(capture.source).title}支出", back)
         else if (isNew) EntryEditorHeader(kind, selectKind, onTransfer?.let { action -> { dismissKeyboard(); action() } }, back)
-        else PageHeader("编辑流水", back, centered = true) {
+        else PageHeader(if (initial.fromSchedule) "编辑定时流水" else "编辑流水", back, centered = true) {
             IconButton(onClick = { deleteDialog = true }) { LucideIcon(Glyph.DELETE, colors.error, "删除流水") }
         }
     }, content = { compact ->

@@ -24,6 +24,7 @@ import com.wmm.ledger.data.Period
 import com.wmm.ledger.data.Provider
 import com.wmm.ledger.data.Scene
 import com.wmm.ledger.data.ScheduledBill
+import com.wmm.ledger.data.currency
 import com.wmm.ledger.data.Tag
 import com.wmm.ledger.data.prepareBackupShare
 import kotlinx.coroutines.CancellationException
@@ -127,9 +128,14 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
         notify("已保存")
     }
 
-    internal suspend fun refreshScheduledBills() {
+    internal suspend fun refreshScheduledBills(saved: ScheduledBill? = null) {
         try {
-            if (!repository.recordScheduledBills(updateJob = true)) {
+            val today = LocalDate.now()
+            val ready = repository.recordScheduledBills(today = today, updateJob = true)
+            if (saved != null && saved.nextDay() == today) {
+                repository.recordedScheduledAmount(saved, today)?.let { notify("今天已记入 ${currency(it)}") }
+            }
+            if (!ready) {
                 notify("后台调度暂未启用，打开应用时会继续检查定时账单。")
             }
         } catch (error: CancellationException) {
@@ -141,8 +147,8 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
 
     internal fun saveScheduledBill(bill: ScheduledBill, done: () -> Unit, onFailure: () -> Unit) =
         perform("无法保存定时账单。", onFailure) {
-            repository.saveScheduledBill(bill)
-            refreshScheduledBills()
+            val saved = repository.saveScheduledBill(bill)
+            refreshScheduledBills(saved)
             done()
         }
 

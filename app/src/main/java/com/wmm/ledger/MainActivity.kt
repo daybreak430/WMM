@@ -316,7 +316,7 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
     val refined = entryEditor || (route == null && tab == Tab.LEDGER)
     LaunchedEffect(route) {
         // 连续记账时移除上一页的提示，避免成功提示挡住新一笔的操作。
-        if (entryEditor) snackbar.currentSnackbarData?.dismiss()
+        if (entryEditor || route?.startsWith("scheduled-bill:") == true) snackbar.currentSnackbarData?.dismiss()
     }
     val tabHeight = ledgerNavigationHeight()
     val tabSpace = tabHeight + NavigationBottomGap + NavigationTopGap

@@ -37,6 +37,7 @@ import com.wmm.ledger.data.LedgerSnapshot
 import com.wmm.ledger.data.MAX_NAME
 import com.wmm.ledger.data.accountBalances
 import com.wmm.ledger.data.balanceDescription
+import com.wmm.ledger.data.balanceFromInput
 import com.wmm.ledger.data.balanceInput
 import com.wmm.ledger.data.isCredit
 import com.wmm.ledger.data.currency
@@ -161,7 +162,8 @@ private fun AccountDialog(account: Account?, model: LedgerViewModel, close: () -
     var typeName by rememberSaveable { mutableStateOf(account?.type ?: AccountType.SAVINGS.name) }
     var saving by remember { mutableStateOf(false) }
     val type = AccountType.valueOf(typeName)
-    val parsed = parseCents(amount, signed = true)
+    var overpaid by rememberSaveable { mutableStateOf(false) }
+    val parsed = balanceAmount(amount, type.isCredit, overpaid)
     var chooseType by rememberSaveable { mutableStateOf(false) }
     LedgerAlertDialog(onDismissRequest = close, title = { Text(if (account == null) "添加账户" else "编辑账户") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -169,10 +171,8 @@ private fun AccountDialog(account: Account?, model: LedgerViewModel, close: () -
                 label = { Text("账户名称") }, singleLine = true, shape = FieldShape, colors = ledgerFieldColors())
             SettingsRow("账户类型", end = type.title) { chooseType = true }
             if (account == null) {
-                SignedAmountField(amount, { amount = it }, if (type.isCredit) "当前欠款" else "初始余额")
-                if (type.isCredit) {
-                    Text("欠款填正数，溢缴款填负数。", style = MaterialTheme.typography.bodySmall)
-                }
+                BalanceField(amount, { amount = it }, if (type.isCredit) "当前欠款" else "初始余额",
+                    type.isCredit, overpaid) { overpaid = it }
             }
         }
     }, confirmButton = {
@@ -186,6 +186,10 @@ private fun AccountDialog(account: Account?, model: LedgerViewModel, close: () -
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 AccountType.entries.forEach { option ->
                     SettingsRow(option.title, end = if (option == type) "当前" else null) {
+                        if (option.isCredit != type.isCredit) {
+                            amount = amount.removePrefix("-")
+                            overpaid = false
+                        }
                         typeName = option.name
                         chooseType = false
                     }
@@ -197,15 +201,18 @@ private fun AccountDialog(account: Account?, model: LedgerViewModel, close: () -
 
 @Composable
 private fun CalibrationDialog(account: Account, balance: Long, model: LedgerViewModel, close: () -> Unit) {
-    var input by rememberSaveable { mutableStateOf(editableAmount(account.balanceInput(balance))) }
+    var input by rememberSaveable { mutableStateOf(editableAmount(if (account.isCredit) kotlin.math.abs(balance) else balance)) }
     var saving by remember { mutableStateOf(false) }
-    val parsed = parseCents(input, signed = true)
+    var overpaid by rememberSaveable { mutableStateOf(account.isCredit && balance > 0) }
+    val parsed = balanceAmount(input, account.isCredit, overpaid)
     LedgerAlertDialog(onDismissRequest = close, title = { Text("校准余额") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(account.name, style = MaterialTheme.typography.titleMedium)
-            SignedAmountField(input, { input = it }, if (account.isCredit) "现在的欠款" else "现在的真实余额")
-            if (account.isCredit) {
-                Text("欠款填正数，溢缴款填负数。", style = MaterialTheme.typography.bodySmall)
+            BalanceField(input, { input = it }, if (account.isCredit) "现在的欠款" else "现在的真实余额",
+                account.isCredit, overpaid) { overpaid = it }
+            if (parsed != null && parsed != account.balanceInput(balance)) {
+                val target = AccountType.valueOf(account.type).balanceFromInput(parsed)
+                Text("${account.balanceDescription(balance)} → ${account.balanceDescription(target)}")
             }
             Text("保存后，只有这次校准之后发生的流水会增减余额。", style = MaterialTheme.typography.bodySmall)
         }
@@ -219,14 +226,24 @@ private fun CalibrationDialog(account: Account, balance: Long, model: LedgerView
     }, dismissButton = { TextButton(onClick = close) { Text("取消") } })
 }
 
+// 信用账户只由分段选择决定方向，保留零余额校准和储蓄账户负数输入。
+private fun balanceAmount(input: String, credit: Boolean, overpaid: Boolean): Long? {
+    val value = parseCents(input, signed = true) ?: return null
+    if (!credit) return value
+    if (value < 0) return null
+    return if (overpaid) -value else value
+}
+
 @Composable
-private fun SignedAmountField(input: String, onInput: (String) -> Unit, label: String) {
-    OutlinedTextField(input, { if (it.length <= 17) onInput(it) }, Modifier.fillMaxWidth(),
-        label = { Text(label) }, prefix = { Text("¥ ") }, singleLine = true,
+private fun BalanceField(input: String, onInput: (String) -> Unit, label: String,
+    credit: Boolean, overpaid: Boolean, selectDirection: (Boolean) -> Unit) {
+    if (credit) LedgerSegments(listOf(false, true), overpaid, { if (it) "溢缴" else "欠款" }, selectDirection)
+    OutlinedTextField(input, { if (it.length <= 17 && (!credit || '-' !in it)) onInput(it) }, Modifier.fillMaxWidth(),
+        label = { Text(if (credit && overpaid) "溢缴金额" else label) }, prefix = { Text("¥ ") }, singleLine = true,
         shape = FieldShape, colors = ledgerFieldColors(),
-        trailingIcon = { TextButton(onClick = {
+        trailingIcon = if (credit) null else { { TextButton(onClick = {
             onInput(if (input.startsWith("-")) input.removePrefix("-") else "-$input")
-        }) { Text("±") } },
+        }) { Text("±") } } },
         isError = input.isNotBlank() && parseCents(input, signed = true) == null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }

@@ -115,9 +115,18 @@ class CreditTransferUiTest {
             ui.onNodeWithText("月付验收").performClick()
             ui.onNodeWithText("校准余额").performClick()
             ui.onNodeWithText("现在的欠款").performTextReplacement("80")
+            ui.onNodeWithText("溢缴").performClick()
+            ui.onNodeWithText("待还 ¥123.45 → 溢缴 ¥80.00").assertIsDisplayed()
+            ui.onNodeWithText("欠款").performClick()
             ui.onNodeWithText("确认校准").performClick()
             ui.waitUntil(10_000) { ui.onNodeWithText("待还 ¥80.00").isDisplayed() }
             assertEquals(-8_000L, runBlocking { repository.snapshot() }.accountBalances().getValue(account.id))
+            ui.onNodeWithText("月付验收").performClick()
+            ui.onNodeWithText("校准余额").performClick()
+            ui.onNodeWithText("溢缴").performClick()
+            ui.onNodeWithText("确认校准").performClick()
+            ui.waitUntil(10_000) { ui.onNodeWithText("溢缴 ¥80.00").isDisplayed() }
+            assertEquals(8_000L, runBlocking { repository.snapshot() }.accountBalances().getValue(account.id))
         }
     }
 

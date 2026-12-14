@@ -100,6 +100,16 @@ internal fun ScheduledBillEditor(
         startDay = it.toString()
     }
     val scheduleChanged = bill == null || bill.period != periodName || bill.startDay != startDay
+    // 已入账的计划沿用原游标，修改金额不应提示再次记入今天。
+    val next = remember(bill, periodName, startDay) {
+        if (bill == null) start else bill.copy(period = periodName, startDay = startDay).nextDay()
+    }
+    val saveTitle = when {
+        saving -> "正在保存"
+        next == today -> "保存并记入今天"
+        next != null && next < today -> "保存并补记到期流水"
+        else -> "保存定时账单"
+    }
     val canSave = !saving && cents != null && selectedTag != null &&
         (accountId == null || selectedAccount != null) && (!scheduleChanged || start >= today)
 
@@ -161,6 +171,17 @@ internal fun ScheduledBillEditor(
                         focus.clearFocus()
                         calendar()
                     }
+                    if (bill == null && start == today) {
+                        val following = period.step(today, 1)
+                        if (following <= LAST_DAY) {
+                            TextButton(onClick = { startDay = following.toString() }) {
+                                Text("从下期开始 · $following")
+                            }
+                        }
+                    } else if (bill != null) {
+                        Text("下次入账 · ${next ?: "无后续日期"}", Modifier.padding(14.dp),
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
             item {
@@ -169,7 +190,7 @@ internal fun ScheduledBillEditor(
             }
         }
         Surface(color = MaterialTheme.colorScheme.background) {
-            PrimaryAction(if (saving) "正在保存" else "保存定时账单", enabled = canSave,
+            PrimaryAction(saveTitle, enabled = canSave,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = PagePadding, vertical = 10.dp), onClick = {
                     if (canSave) {
                         focus.clearFocus()

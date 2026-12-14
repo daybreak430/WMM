@@ -220,8 +220,15 @@ class LedgerRepository(context: Context) {
         if (draft.sceneId != null && (draft.kind != Kind.EXPENSE.name || dao.scene(draft.sceneId) == null)) {
             throw LedgerError("请选择一个有效的支出场景。")
         }
-        dao.save(draft.copy(id = old?.id ?: newId(), note = draft.note.trim().take(MAX_NOTE),
-            lastRecordedDay = old?.lastRecordedDay))
+        val saved = draft.copy(id = old?.id ?: newId(), note = draft.note.trim().take(MAX_NOTE),
+            lastRecordedDay = old?.lastRecordedDay)
+        dao.save(saved)
+        saved
+    }
+
+    // 以落库结果确认本期是否生成，避免把调度请求成功误报为已经入账。
+    internal suspend fun recordedScheduledAmount(bill: ScheduledBill, day: LocalDate): Long? {
+        return dao.entry(bill.entryId(day))?.cents
     }
 
     internal suspend fun deleteScheduledBill(id: String) = dao.deleteScheduledBill(id)

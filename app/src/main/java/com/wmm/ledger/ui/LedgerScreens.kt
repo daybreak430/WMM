@@ -1,5 +1,7 @@
 package com.wmm.ledger.ui
 
+import com.wmm.ledger.data.fromSchedule
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -211,7 +213,11 @@ private fun LedgerRow(entry: Entry, tag: String, icon: LabelStyle?, edit: (Entry
     val refund = entry.refundOfId != null
     val incoming = refund || entry.kind == Kind.INCOME.name
     val refined = LocalLedgerRefinement.current
-    LedgerRecordRow(tag, if (refund) "退款" else null, entry.note,
+    LedgerRecordRow(tag, when {
+        refund -> "退款"
+        entry.fromSchedule -> "定时"
+        else -> null
+    }, entry.note,
         (if (incoming) "+" else "−") + currency(entry.cents), incoming,
         leading = { LabelBadge(icon, if (refined) 36 else 40) }) { edit(entry) }
 }

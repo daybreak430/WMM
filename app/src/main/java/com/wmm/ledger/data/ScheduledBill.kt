@@ -35,8 +35,12 @@ data class ScheduledBill(
         return next.takeIf { it <= LAST_DAY }
     }
 
-    internal fun entryId(day: LocalDate) = "repeat-${sha256("$id|$day".encodeToByteArray()).take(48)}"
+    internal fun entryId(day: LocalDate) = "${SCHEDULED_PREFIX}${sha256("$id|$day".encodeToByteArray()).take(48)}"
 }
+
+// 来源随稳定流水标识保留，删除计划或手工改期后仍可识别。
+private const val SCHEDULED_PREFIX = "repeat-"
+internal val Entry.fromSchedule: Boolean get() = id.startsWith(SCHEDULED_PREFIX)
 
 internal fun ScheduledBill.unavailableReason(data: LedgerSnapshot): String? =
     when {

@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -196,13 +197,17 @@ fun Hairline(inset: Int = 0) = HorizontalDivider(
 )
 
 @Composable
-internal fun SettingsSwitchRow(title: String, checked: Boolean, icon: Glyph? = null, onToggle: (Boolean) -> Unit) {
+internal fun SettingsSwitchRow(title: String, checked: Boolean, icon: Glyph? = null,
+    muted: Boolean = false, onToggle: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onToggle)
         .padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) IconBadge(icon)
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Switch(checked, onCheckedChange = null)
+        Switch(checked, onCheckedChange = null, colors = if (muted) {
+            SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.secondary,
+                checkedThumbColor = MaterialTheme.colorScheme.onSecondary)
+        } else SwitchDefaults.colors())
     }
 }
 
