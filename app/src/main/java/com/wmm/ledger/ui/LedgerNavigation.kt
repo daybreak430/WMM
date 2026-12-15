@@ -101,7 +101,7 @@ internal fun LedgerNavigation(
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalLedgerDark.current
-    val glassTint = if (dark) Color(0xFF243D5D).copy(alpha = .34f) else Color.White.copy(alpha = .58f)
+    val glassTint = if (dark) Color(0xFF243D5D).copy(alpha = .34f) else Color.White.copy(alpha = .94f)
     val glass = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Modifier.drawBackdrop(
             backdrop = backdrop,
@@ -120,7 +120,7 @@ internal fun LedgerNavigation(
         )
     } else {
         Modifier.shadow(5.dp, CircleShape)
-            .background(colors.surface.copy(alpha = .83f), CircleShape)
+            .background(if (dark) colors.surface.copy(alpha = .83f) else glassTint, CircleShape)
             .border(1.dp, colors.outlineVariant.copy(alpha = .65f), CircleShape)
     }
     GlassNavigationControls(
@@ -137,9 +137,8 @@ private fun GlassNavigationControls(
     val dark = LocalLedgerDark.current
     val motionEnabled = LocalLedgerMotionEnabled.current
     val haptics = LocalHapticFeedback.current
-    val colors = MaterialTheme.colorScheme
-    val activeInk = if (dark) Color(0xFFC9E6FF) else colors.primary
-    val idleInk = if (dark) Color(0xFFBDCEE4) else colors.onSurfaceVariant
+    val activeInk = if (dark) Color(0xFFC9E6FF) else Color(0xFF1556C5)
+    val idleInk = if (dark) Color(0xFFBDCEE4) else Color(0xFF273143)
     val interactions = remember { Tab.entries.associateWith { MutableInteractionSource() } }
     val ledgerPressed by interactions.getValue(Tab.LEDGER).collectIsPressedAsState()
     val statsPressed by interactions.getValue(Tab.STATS).collectIsPressedAsState()
@@ -268,8 +267,8 @@ private fun GlassNavigationControls(
 
 @Composable
 private fun SelectionCapsule(modifier: Modifier, expansion: () -> Float, stretch: () -> Float) {
-    val tint = (if (LocalLedgerDark.current) Color(0xFF85898F) else Color(0xFFA4A7AD)).copy(alpha = .32f)
-    // 半透明灰色叠在底栏材料上，让选中区域继续透出下方的内容。
+    // 浅色选中区域使用实色，避免滚动时下方流水影响图文对比度。
+    val tint = if (LocalLedgerDark.current) Color(0xFF85898F).copy(alpha = .32f) else Color(0xFFE6F0FF)
     Box(
         modifier.graphicsLayer {
             scaleX = 1f + .045f * expansion() + .085f * stretch()
@@ -284,7 +283,7 @@ private fun RecordNavigationButton(onRecord: () -> Unit, modifier: Modifier = Mo
     val gradient = if (LocalLedgerDark.current) {
         Brush.horizontalGradient(listOf(Color(0xFF81D8F5), Color(0xFF7892F7)))
     } else {
-        Brush.horizontalGradient(listOf(Color(0xFF2EB4DC), Color(0xFF2A56DF)))
+        Brush.horizontalGradient(listOf(Color(0xFF3985FF), Color(0xFF1856D7)))
     }
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
