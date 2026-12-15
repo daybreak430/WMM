@@ -98,6 +98,27 @@ class RecordUiTest {
         ui.onNodeWithText("AI 年报").assertDoesNotExist()
     }
 
+    @Test fun periodLensOnlyCommitsOnReleaseAndIgnoresCancel() {
+        ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription("记一笔").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("统计").performClick()
+        val month = ui.onNodeWithText("月")
+        val year = ui.onNodeWithText("年")
+        val distance = year.fetchSemanticsNode().boundsInRoot.center.x - month.fetchSemanticsNode().boundsInRoot.center.x
+        month.performTouchInput {
+            down(center)
+            repeat(8) { step -> moveTo(center + Offset(distance * (step + 1) / 8, 0f)) }
+        }
+        ui.onNodeWithText("本月收支看板").assertIsDisplayed()
+        month.performTouchInput { cancel() }
+        ui.onNodeWithText("本月收支看板").assertIsDisplayed()
+        month.performTouchInput {
+            down(center)
+            repeat(8) { step -> moveTo(center + Offset(distance * (step + 1) / 8, 0f)) }
+            up()
+        }
+        ui.onNodeWithText("本年收支看板").assertIsDisplayed()
+    }
+
     @Test fun statsFiltersAndBottomTabsShowOnlyTheSelectedContentOnTheNextFrame() {
         ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription("记一笔").fetchSemanticsNodes().isNotEmpty() }
         ui.mainClock.autoAdvance = false

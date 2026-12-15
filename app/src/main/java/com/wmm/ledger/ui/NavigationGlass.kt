@@ -30,6 +30,7 @@ internal fun Modifier.navigationGlass(
     progress: () -> Float,
     position: () -> Float,
     direction: Float,
+    segments: Int? = null,
 ): Modifier {
     val tint = if (dark) Color(0xFF243D5D) else Color.White
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -50,13 +51,21 @@ internal fun Modifier.navigationGlass(
             scaleY = scaleX
         },
         highlight = { Highlight(width = .65.dp, alpha = .72f + .28f * progress()) },
-        shadow = { Shadow(radius = 9.dp, offset = DpOffset(0.dp, 3.dp), color = Color(0x29202836)) },
+        shadow = {
+            if (segments == null) Shadow(radius = 9.dp, offset = DpOffset(0.dp, 3.dp), color = Color(0x29202836))
+            else Shadow(radius = 5.dp, offset = DpOffset(0.dp, 2.dp), color = Color(0x18202836))
+        },
         onDrawSurface = {
             val amount = progress()
             // 静止时压低流水文字透印，按住后让透镜边缘和跟随光斑显现。
             drawRect(tint.copy(alpha = if (dark) .34f else .74f - .34f * amount))
             if (amount > 0f) {
-                val center = size.width / 2 + direction * (position() - .5f) * (size.width / 2 + 22.dp.toPx())
+                val delta = if (segments == null) {
+                    (position() - .5f) * (size.width / 2 + 22.dp.toPx())
+                } else {
+                    ((position() + .5f) / segments - .5f) * (size.width - 6.dp.toPx())
+                }
+                val center = size.width / 2 + direction * delta
                 drawRect(Brush.radialGradient(
                     listOf(Color.White.copy(alpha = .24f * amount), Color.Transparent),
                     Offset(center, size.height / 2), size.height * 1.5f,
@@ -95,7 +104,9 @@ internal fun Modifier.navigationLens(backdrop: Backdrop, progress: () -> Float, 
         innerShadow = { InnerShadow(radius = 8.dp * progress(), alpha = progress()) },
         layerBlock = {
             // 透镜可以越过外壳，但不扩大触摸区域，避免抢占记账按钮。
-            scaleX = 1f + .22f * progress() + .12f * speed()
+            val width = size.width.coerceAtLeast(1f)
+            scaleX = 1f + minOf(.22f, 18.dp.toPx() / width) * progress() +
+                minOf(.12f, 10.dp.toPx() / width) * speed()
             scaleY = 1f + .32f * progress() - .06f * speed()
         },
     )
