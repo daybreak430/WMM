@@ -137,7 +137,7 @@ fun AssetsScreen(data: LedgerSnapshot, model: LedgerViewModel, back: () -> Unit)
 @Composable
 private fun AccountCard(account: Account, balance: Long, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(onClick = open, shape = CardShape, color = colors.surface) {
+    Surface(onClick = open, modifier = Modifier.cardDepth(CardShape), shape = CardShape, color = colors.surface) {
         Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically) {
             IconBadge(Glyph.WALLET)

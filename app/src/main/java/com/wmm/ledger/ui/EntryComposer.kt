@@ -121,11 +121,14 @@ internal fun EntryComposer(
     BoxWithConstraints(Modifier.imePadding()) {
         // 小屏收紧金额卡片与键盘间距，账户单独成行后仍给分类列表留下可滚动空间。
         val dense = compact || maxHeight < 600.dp
-        Surface(color = colors.surfaceContainer, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
+        val panelShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+        Surface(modifier = Modifier.cardDepth(panelShape, CardDepth.KEYPAD),
+            color = colors.surfaceContainer, shape = panelShape) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (dense) 2.dp else 4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (account != null) account()
-                Surface(color = colors.surface, shape = RoundedCornerShape(16.dp)) {
+                val amountShape = if (LocalLedgerDark.current) RoundedCornerShape(16.dp) else FieldShape
+                Surface(modifier = Modifier.cardDepth(amountShape), color = colors.surface, shape = amountShape) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 0.dp)) {
                         Column(Modifier.fillMaxWidth().height(if (dense) 46.dp else 52.dp).clickable(onClick = ::finishNote).testTag("entry-amount")
                             .semantics { contentDescription = "金额 ${displayedResult?.let(::currency) ?: expression.ifEmpty { "0.00" }}" },

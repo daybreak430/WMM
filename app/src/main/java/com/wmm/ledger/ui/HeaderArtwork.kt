@@ -15,7 +15,7 @@ internal fun DrawScope.drawBalanceArtwork(artwork: ImageBitmap, dark: Boolean) {
         maxHeight = minOf(size.height, 126.dp.toPx()),
         top = -28.dp.roundToPx(),
         rightBleed = 3.dp.toPx(),
-        alpha = if (dark) .16f else .28f,
+        alpha = if (dark) .16f else .14f,
     )
 }
 
@@ -27,7 +27,7 @@ internal fun DrawScope.drawPageHeaderArtwork(artwork: ImageBitmap, tab: Tab, dar
         maxHeight = minOf(size.height, if (ledger) 168.dp.toPx() else 193.dp.toPx()),
         top = 0,
         rightBleed = 1.dp.toPx(),
-        alpha = if (dark) .27f else .60f,
+        alpha = if (dark) .27f else .16f,
     )
 }
 

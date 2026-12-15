@@ -74,8 +74,9 @@ internal fun LazyListScope.shareSection(
                 LucideIcon(icon, color = colors.primary, size = 17)
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
-            if (ranks.size > 1) Surface(Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp), color = colors.surface) {
+            val topShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+            if (ranks.size > 1) Surface(Modifier.fillMaxWidth().cardDepth(topShape, last = false),
+                shape = topShape, color = colors.surface) {
                 val palette = shareColors()
                 val slices = named.take(CHART_CATEGORY_LIMIT).mapIndexed { index, row ->
                     ShareSlice("category:${row.id}", row.amount, palette[index])
@@ -107,8 +108,9 @@ internal fun LazyListScope.shareSection(
             onClick, ledgerItemMotion(), single = ranks.size == 1)
     }
     if (collapsible) item("share-toggle:$key") {
-        Surface(ledgerItemMotion(Modifier.fillMaxWidth()), color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp)) {
+        val endShape = RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp)
+        Surface(ledgerItemMotion(Modifier.fillMaxWidth()).cardDepth(endShape, first = false),
+            color = MaterialTheme.colorScheme.surface, shape = endShape) {
             TextButton(onClick = { toggleExpanded() },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("share-toggle:$key")
                     .semantics { stateDescription = if (expanded) "已展开" else "已收起" }) {
@@ -160,8 +162,9 @@ private fun ShareRow(row: RankedAmount, total: Long, dot: Color, last: Boolean, 
     val bottom = if (last) 18.dp else 0.dp
     val action = if (click == null) Modifier.semantics(mergeDescendants = true) {}
         else Modifier.clickable(role = Role.Button, onClick = click)
-    Surface(modifier.fillMaxWidth().padding(top = if (single) 10.dp else 0.dp),
-        shape = if (single) CardShape else RoundedCornerShape(bottomStart = bottom, bottomEnd = bottom),
+    val shape = if (single) CardShape else RoundedCornerShape(bottomStart = bottom, bottomEnd = bottom)
+    Surface(modifier.fillMaxWidth().padding(top = if (single) 10.dp else 0.dp)
+        .cardDepth(shape, first = single, last = last), shape = shape,
         color = colors.surface) {
         Column {
             Row(Modifier.fillMaxWidth().heightIn(min = 57.dp).then(action).padding(horizontal = 16.dp, vertical = 9.dp),

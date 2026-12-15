@@ -180,7 +180,8 @@ internal fun LazyListScope.ledgerRows(
             val refined = LocalLedgerRefinement.current
             val shape = RoundedCornerShape(topStart = first, topEnd = first, bottomStart = last, bottomEnd = last)
             // 流水逐行加载，首尾圆角和组内分隔线组成连续的卡面。
-            Surface(modifier = ledgerItemMotion(), color = colors.surface, shape = shape) {
+            Surface(modifier = ledgerItemMotion().cardDepth(shape, first = position == 0, last = position == records.lastIndex),
+                color = colors.surface, shape = shape) {
                 Column {
                     when (record) {
                         is LedgerListItem.EntryItem -> {

@@ -19,17 +19,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Ink = Color(0xFF101B2E)
-private val Paper = Color(0xFFF3F5F8)
+private val Ink = Color(0xFF171A21)
+private val Paper = Color(0xFFF6F7F9)
 private val DarkPaper = Color(0xFF101722)
 
 private val Light = lightColorScheme(
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDFECFC),
+    primaryContainer = Color(0xFFE9F1FF),
     onPrimaryContainer = Color(0xFF173E70),
-    secondary = Color(0xFF4D607B),
+    secondary = Color(0xFF566171),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE7EDF6),
+    secondaryContainer = Color(0xFFEBEEF3),
     onSecondaryContainer = Color(0xFF263D59),
     tertiary = Color(0xFF715573),
     onTertiary = Color.White,
@@ -39,15 +39,15 @@ private val Light = lightColorScheme(
     onBackground = Ink,
     surface = Color.White,
     onSurface = Ink,
-    surfaceVariant = Color(0xFFEAF0F7),
-    onSurfaceVariant = Color(0xFF566478),
+    surfaceVariant = Color(0xFFF0F2F5),
+    onSurfaceVariant = Color(0xFF606976),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF8FAFC),
-    surfaceContainer = Color(0xFFEDF2F8),
-    surfaceContainerHigh = Color(0xFFE6EDF5),
-    surfaceContainerHighest = Color(0xFFDDE6F1),
-    outline = Color(0xFF738197),
-    outlineVariant = Color(0xFFDCE4EE),
+    surfaceContainerLow = Color(0xFFFAFBFC),
+    surfaceContainer = Color(0xFFEFF1F4),
+    surfaceContainerHigh = Color(0xFFE6E9EE),
+    surfaceContainerHighest = Color(0xFFDFE3E9),
+    outline = Color(0xFF737C89),
+    outlineVariant = Color(0xFFE8EBEF),
     inverseSurface = Ink,
     inverseOnSurface = Color(0xFFEFF4FB),
     error = Color(0xFFAE3747),
@@ -130,13 +130,6 @@ fun LedgerTheme(dark: Boolean, content: @Composable () -> Unit) {
 
 internal val LocalLedgerRefinement = staticCompositionLocalOf { false }
 
-private val RefinedLight = Light.copy(
-    primaryContainer = Color(0xFFE2EEFF),
-    background = Color(0xFFF4F7FB), onBackground = Color(0xFF121E32), onSurface = Color(0xFF121E32),
-    surfaceContainerLow = Color(0xFFF4FAFF), surfaceContainerHighest = Color(0xFFDCE6F2),
-    onSurfaceVariant = Color(0xFF53647B), outline = Color(0xFF62748B), outlineVariant = Color(0xFFDFE7F2),
-    error = Color(0xFFAB3548),
-)
 private val RefinedDark = Dark.copy(
     onPrimary = Color(0xFF102440), primaryContainer = Color(0xFF243C5D),
     background = Color(0xFF111A29), onBackground = Color(0xFFEDF4FF), onSurface = Color(0xFFEDF4FF),
@@ -164,7 +157,7 @@ internal fun LedgerPageInset() = if (LocalLedgerRefinement.current && LocalConfi
 internal fun LedgerScreenTheme(refined: Boolean, content: @Composable () -> Unit) {
     val base = MaterialTheme.colorScheme
     val colors = if (refined) {
-        (if (LocalLedgerDark.current) RefinedDark else RefinedLight).copy(primary = base.primary, inversePrimary = base.inversePrimary)
+        (if (LocalLedgerDark.current) RefinedDark else Light).copy(primary = base.primary, inversePrimary = base.inversePrimary)
     } else base
     CompositionLocalProvider(LocalLedgerRefinement provides refined) {
         MaterialTheme(

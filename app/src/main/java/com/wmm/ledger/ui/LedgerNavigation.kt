@@ -101,7 +101,7 @@ internal fun LedgerNavigation(
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalLedgerDark.current
-    val glassTint = if (dark) Color(0xFF243D5D).copy(alpha = .34f) else Color(0xFFEAF4FF).copy(alpha = .30f)
+    val glassTint = if (dark) Color(0xFF243D5D).copy(alpha = .34f) else Color.White.copy(alpha = .58f)
     val glass = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Modifier.drawBackdrop(
             backdrop = backdrop,
@@ -114,7 +114,7 @@ internal fun LedgerNavigation(
             highlight = { Highlight(width = .55.dp, alpha = if (dark) .56f else .66f) },
             shadow = {
                 Shadow(radius = 9.dp, offset = DpOffset(0.dp, 3.dp),
-                    color = Color(0xFF16396B).copy(alpha = if (dark) .26f else .12f))
+                    color = if (dark) Color(0xFF16396B).copy(alpha = .26f) else Color(0x29202836))
             },
             onDrawSurface = { drawRect(glassTint) },
         )
@@ -137,8 +137,9 @@ private fun GlassNavigationControls(
     val dark = LocalLedgerDark.current
     val motionEnabled = LocalLedgerMotionEnabled.current
     val haptics = LocalHapticFeedback.current
-    val activeInk = if (dark) Color(0xFFC9E6FF) else Color(0xFF087CF0)
-    val idleInk = if (dark) Color(0xFFBDCEE4) else Color(0xFF405977)
+    val colors = MaterialTheme.colorScheme
+    val activeInk = if (dark) Color(0xFFC9E6FF) else colors.primary
+    val idleInk = if (dark) Color(0xFFBDCEE4) else colors.onSurfaceVariant
     val interactions = remember { Tab.entries.associateWith { MutableInteractionSource() } }
     val ledgerPressed by interactions.getValue(Tab.LEDGER).collectIsPressedAsState()
     val statsPressed by interactions.getValue(Tab.STATS).collectIsPressedAsState()
