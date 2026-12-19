@@ -44,8 +44,10 @@ Android 8.0（API 26）起。使用 Android Studio 自带 JDK、Android SDK 37 �
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-本机签名出包：在 macOS 运行 `./scripts/build-release.sh`，生成 `release/WMM-<版本>-release.apk`。脚本首次运行时创建项目专用签名密钥；密钥库位于 `~/Library/Application Support/WMM/signing`，密码存放在登录钥匙串。请保管好这两项，后续覆盖安装需要同一签名。调试包使用独立包名 `com.wmm.ledger.debug`。
+本机签名出包：在 macOS 运行 `./scripts/build-release.sh`，生成 `release/WMM-<版本>-release.apk`。脚本只使用现有项目签名密钥，缺失时须恢复原件；密钥库位于 `~/Library/Application Support/WMM/signing`，密码存放在登录钥匙串。请保管好这两项，后续覆盖安装需要同一签名。调试包使用独立包名 `com.wmm.ledger.debug`。
 
 每次 Android 更新都发布到 [WMM Releases](https://github.com/daybreak430/WMM/releases)。先推送构建对应的源码提交，再创建指向该提交的 `v<版本>` 标签并上传同名签名 APK。发布后从公开页面下载 APK，核对它与本机签名包的 SHA-256。
 
 [实现设计与数据规则](docs/architecture.md)
+
+开发、覆盖升级和 GitHub 发布命令见[自动化工作流](docs/workflow.md)。
