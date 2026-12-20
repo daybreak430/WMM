@@ -309,7 +309,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for cmd in ("status", "check", "report", "accept", "verify"):
-        commands.add_parser(cmd)
+        subcommand = commands.add_parser(cmd)
+        if cmd == "accept":
+            subcommand.add_argument("--copy-base", default="HEAD", help="累计文案检查的起始提交")
     commands.add_parser("archive").add_argument("apk", type=Path)
     commands.add_parser("bump").add_argument("name")
     commands.add_parser("dev").add_argument("tests", nargs="*")
@@ -327,6 +329,10 @@ def main():
     os.chdir(ROOT)
     configure()
     cmd = args.command
+    if cmd in ("check", "dev", "accept", "publish"):
+        import review_copy
+
+        review_copy.check(getattr(args, "copy_base", "HEAD"), getattr(args, "notes", None))
     if cmd in ("status", "check"):
         print(APP, version(), git("log", "-1", "--oneline"), git("status", "-sb"), sep="\n")
         for flags in ([], ["--cached"]):
