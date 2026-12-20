@@ -188,7 +188,7 @@ internal fun LedgerQuestionScreen(turns: List<QuestionTurn>, question: String, c
     }
     pendingConsent?.let { pending ->
         LedgerAlertDialog(onDismissRequest = { pendingConsent = null }, title = { Text("向 ${provider.title} 提问？") },
-            text = { Text("将发送问题、分类与账户名称，以及回答所需的记录、备注或汇总。API Key 仅用于鉴权，头像和昵称不发送。") },
+            text = { Text("将发送你的问题、分类和账户名称，以及回答所需的流水、备注或汇总。后续提问还可能带上最近两轮对话。API Key 仅用于验证身份，不发送头像和昵称。") },
             confirmButton = { TextButton(onClick = { pendingConsent = null; send(pending, true) }) { Text("同意并提问") } },
             dismissButton = { TextButton(onClick = { pendingConsent = null }) { Text("取消") } })
     }

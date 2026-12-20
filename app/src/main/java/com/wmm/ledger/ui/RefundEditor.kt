@@ -101,8 +101,11 @@ internal fun RefundEditor(data: LedgerSnapshot, model: LedgerViewModel, initial:
                     }
                 }
             }
-            LedgerVisibility(original != null && cents != null && (cents > remaining || original.day > dayText)) {
-                Text("核对退款日期和剩余可退金额 ${currency(remaining)}。", color = MaterialTheme.colorScheme.error)
+            LedgerVisibility(original != null && original.day > dayText) {
+                Text("退款日期不能早于原支出日期。", color = MaterialTheme.colorScheme.error)
+            }
+            LedgerVisibility(original != null && cents != null && cents > remaining) {
+                Text("退款金额不能超过剩余可退金额 ${currency(remaining)}。", color = MaterialTheme.colorScheme.error)
             }
         }
     }, composer = { compact ->
@@ -139,6 +142,6 @@ internal fun RefundEditor(data: LedgerSnapshot, model: LedgerViewModel, initial:
             }
         }
     }, confirmButton = { TextButton(onClick = { accountPicker = false }) { Text("关闭") } })
-    if (deleteDialog && initial != null) ConfirmDialog("删除退款？", "删除后会恢复原支出的相应金额，并重新计算到账账户余额。",
+    if (deleteDialog && initial != null) ConfirmDialog("删除退款？", "删除后，这笔退款不再抵减原消费日的支出。如有关联到账账户，余额将重新计算。",
         "删除", { deleteDialog = false }) { deleteDialog = false; model.deleteEntry(initial.id, back) }
 }

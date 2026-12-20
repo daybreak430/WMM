@@ -115,7 +115,7 @@ internal fun TransferEditor(
     }, content = { _ ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = inset, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (capture != null) Text("还款到 ${capture.merchant}", style = MaterialTheme.typography.bodyMedium)
+            if (capture != null) Text("识别到的还款对象为 ${capture.merchant}。本金记为转账，手续费和利息另记支出。", style = MaterialTheme.typography.bodyMedium)
             GroupCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -143,7 +143,7 @@ internal fun TransferEditor(
             }
         }
     }, composer = { compact ->
-        EntryComposer(amount, { amount = amountKey(amount, it) }, "保存转账", cents != null && fromAvailable && toAvailable &&
+        EntryComposer(amount, { amount = amountKey(amount, it) }, if (capture == null) "保存转账" else "保存还款记录", cents != null && fromAvailable && toAvailable &&
             fromId != toId && !saving, saving, compact, save, note, { note = it }) {
             val dateLabel = (if (day.year == LocalDate.now().year) "" else "${day.year}/") +
                 "${day.monthValue}/${day.dayOfMonth}"

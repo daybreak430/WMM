@@ -44,7 +44,7 @@ internal fun paymentServiceEnabled(context: Context): Boolean = context.getSyste
 
 internal fun openPaymentPermission(context: Context) {
     try { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-    catch (_: Exception) { Toast.makeText(context, "请在系统设置中开启记个账付款识别。", Toast.LENGTH_LONG).show() }
+    catch (_: Exception) { Toast.makeText(context, "请在系统无障碍设置中开启「记个账付款识别」。", Toast.LENGTH_LONG).show() }
 }
 
 @Composable
@@ -133,9 +133,9 @@ internal fun PaymentCaptureScreen(data: LedgerSnapshot, model: PaymentCaptureVie
     if (guide) PaymentCaptureGuide { guide = false }
     if (diagnostics) PaymentDiagnosticsDialog { diagnostics = false }
     if (detailsConsent) ConfirmDialog("识别账单详情？",
-        "打开微信或支付宝的一笔账单时，会读取可访问的交易信息，将识别到的消费、支付宝退款和还款放入待核对。必要的交易信息和去重标识仅在本机加密保存 30 天。",
+        "打开微信或支付宝账单详情时，会读取可访问的交易信息。消费、支付宝退款和还款会进入「待核对」，核对并保存后才入账。必要的交易信息和去重标识仅在本机加密保存 30 天。",
         "开启", { detailsConsent = false }) { detailsConsent = false; model.includeDetails(true) }
-    if (clear) ConfirmDialog("清除本机识别记录？", "待核对记录和去重记录将移除，已保存流水不受影响。", "清除",
+    if (clear) ConfirmDialog("清除本机识别记录？", "将清除待核对记录和去重记录。已保存的流水会保留，之后可能再次提示核对同一笔账单。", "清除",
         { clear = false }) { clear = false; model.clear() }
     ignoreId?.let { id -> ConfirmDialog("忽略这条记录？", "不会新增流水，该次识别将从待核对中移除。", "忽略",
         { ignoreId = null }) { ignoreId = null; model.ignore(id) } }
@@ -172,7 +172,7 @@ private fun PaymentDiagnosticsDialog(close: () -> Unit) {
     }.trimEnd()
     LedgerAlertDialog(close, title = { Text("识别诊断") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("开始后，在两分钟内打开一笔账单并停留几秒，再回这里查看。诊断仅记录处理阶段和字段名称。")
+            Text("开始后，请在 2 分钟内打开一笔账单，停留几秒后返回。诊断仅记录处理阶段和字段名称。")
             Text(summary)
             if (results != null) TextButton(onClick = {
                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("识别诊断", summary))

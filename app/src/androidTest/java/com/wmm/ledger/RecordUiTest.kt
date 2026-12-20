@@ -206,7 +206,7 @@ class RecordUiTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(account).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(account).performClick()
         ui.onNodeWithText("校准余额").performClick()
-        ui.onNodeWithText("现在的真实余额").performTextReplacement("5000.00")
+        ui.onNodeWithText("当前余额").performTextReplacement("5000.00")
         ui.onNodeWithText("确认校准").performClick()
         ui.waitUntil(10_000) { ui.onAllNodesWithText("¥5,000.00").fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(account).assertIsDisplayed()

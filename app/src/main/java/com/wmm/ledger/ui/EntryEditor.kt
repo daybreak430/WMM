@@ -368,7 +368,7 @@ private fun IncomeExpenseEditor(
         }, confirmButton = { TextButton(onClick = { accountDialog = false }) { Text("关闭") } })
     }
     if (deleteDialog && initial != null) {
-        ConfirmDialog("删除这笔流水？", "删除后会更新收支统计和关联账户余额。", "删除", { deleteDialog = false }) {
+        ConfirmDialog("删除这笔流水？", "删除后，收支统计会更新。如已关联账户，余额会按校准时间重新计算。", "删除", { deleteDialog = false }) {
             deleteDialog = false
             model.deleteEntry(initial.id, back)
         }

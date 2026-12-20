@@ -47,13 +47,16 @@ class TypedCaptureUiTest {
             enqueue(1_500, "验收还款", CaptureType.REPAYMENT)
             ui.waitUntil(10_000) { ui.onNodeWithText("待核对 · 1").isDisplayed() }
             ui.onNode(hasScrollAction()).performScrollToNode(hasText("验收还款"))
+            // 退款保存提示会短暂遮挡靠近屏幕底部的下一条待核对记录。
+            ui.waitUntil(10_000) { !ui.onNodeWithText("已保存").isDisplayed() }
             ui.onNodeWithText("验收还款").performClick()
             ui.waitUntil(10_000) { ui.onNodeWithText("核对支付宝还款").isDisplayed() }
+            ui.onNodeWithText("本金记为转账", substring = true).assertIsDisplayed()
             ui.onNodeWithText("转出账户").performClick()
             ui.onNodeWithText(bank.name).performClick()
             ui.onNodeWithText("还款账户").performClick()
             ui.onNodeWithText(credit.name).performClick()
-            ui.onNodeWithText("保存转账").performClick()
+            ui.onNodeWithText("保存还款记录").performClick()
             ui.waitUntil(10_000) { runBlocking { ledger.snapshot() }.transfers.size == 1 }
             val saved = runBlocking { ledger.snapshot() }
             assertEquals(47_100L, saved.accountBalances()[bank.id])

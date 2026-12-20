@@ -46,7 +46,7 @@ internal class PaymentCaptureRepository(private val database: LedgerDatabase, pr
                 if (updated != existing) dao.update(updated)
                 return@withTransaction updated.takeIf { it.status == "PENDING" }
             }
-            if (dao.pending().size >= 200) throw LedgerError("待核对账单已达 200 条，请先处理。")
+            if (dao.pending().size >= 200) throw LedgerError("「待核对」已有 200 条记录。请先核对或忽略部分记录。")
             PaymentCapture(UUID.randomUUID().toString(), payment.source.name, payment.cents, payment.merchant,
                 payment.method, now, fingerprint, paidAt = payment.paidAt, captureType = payment.type.name).also { dao.insert(it) }
         } }

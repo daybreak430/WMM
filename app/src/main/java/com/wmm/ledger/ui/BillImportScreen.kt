@@ -138,7 +138,7 @@ internal fun BillImportScreen(data: LedgerSnapshot, model: LedgerViewModel, prov
     }
     if (confirmSave) {
         ConfirmDialog("导入 ${selected.size} 笔流水？",
-            "所选流水将追加到账本，账户留空。",
+            "所选流水会追加到账本，不关联账户。",
             "确认导入", { confirmSave = false }) {
             confirmSave = false
             model.saveBill()
@@ -150,7 +150,7 @@ internal fun BillImportScreen(data: LedgerSnapshot, model: LedgerViewModel, prov
 private fun BillBatchDialog(batch: BillBatch, rows: List<BillRow>, resolve: (List<String>) -> Unit) {
     var chosen by rememberSaveable(batch.ids) { mutableStateOf(ArrayList(batch.ids)) }
     val colors = MaterialTheme.colorScheme
-    LedgerAlertDialog(onDismissRequest = { resolve(emptyList()) }, title = { Text("同步类似流水？") }, text = {
+    LedgerAlertDialog(onDismissRequest = { resolve(emptyList()) }, title = { Text("一并修改相似流水的分类？") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("将所选流水的分类改为「${billLabel(batch.type, batch.scene)}」。", style = MaterialTheme.typography.bodyMedium)
             LazyColumn(Modifier.heightIn(max = 260.dp)) {
@@ -171,7 +171,7 @@ private fun BillBatchDialog(batch: BillBatch, rows: List<BillRow>, resolve: (Lis
             }
         }
     }, confirmButton = {
-        TextButton(enabled = chosen.isNotEmpty(), onClick = { resolve(chosen) }) { Text("同步 ${chosen.size} 笔") }
+        TextButton(enabled = chosen.isNotEmpty(), onClick = { resolve(chosen) }) { Text("修改 ${chosen.size} 笔的分类") }
     }, dismissButton = { TextButton(onClick = { resolve(emptyList()) }) { Text("只修改这笔") } })
 }
 
@@ -241,7 +241,7 @@ internal fun BillRowDialog(row: BillRow, labels: BillLabels, dismiss: () -> Unit
             if (labels.isArchived(kind, type)) Text("这个类型已归档，请改选", color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall)
             BillField("金额", amount, 18, KeyboardType.Decimal) { amount = it }
-            BillField("日期 YYYY-MM-DD", date, 10) { date = it }
+            BillField("日期（YYYY-MM-DD）", date, 10) { date = it }
             BillField("备注", note, MAX_NOTE) { note = it }
         }
     }, confirmButton = {

@@ -9,9 +9,9 @@ internal enum class PaymentReadStage(val title: String) {
     WAITING("未收到事件"), EVENT("已收到页面事件"), DISABLED("此来源未开启"),
     WINDOW_UNAVAILABLE("系统未提供支付页面"), TEXT_UNAVAILABLE("页面没有可读文本"),
     UNMATCHED("页面可读，未匹配账单"), MATCHED("已匹配账单"),
-    DUPLICATE("该账单已处理或提示过"), SAVE_FAILED("保存待核对失败"),
-    SAVED("已保存到待核对"), OVERLAY_FAILED("已保存，浮层创建失败"),
-    OVERLAY_SHOWN("已保存，浮层已创建"),
+    DUPLICATE("该账单已处理或提示过"), SAVE_FAILED("未能保存待核对记录"),
+    SAVED("已加入「待核对」，尚未入账"), OVERLAY_FAILED("已加入「待核对」，但未能显示核对浮层"),
+    OVERLAY_SHOWN("已加入「待核对」，已创建核对浮层"),
 }
 
 internal data class PaymentDiagnosticResult(

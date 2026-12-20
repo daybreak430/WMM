@@ -111,7 +111,7 @@ internal fun SettingsScreen(data: LedgerSnapshot, model: LedgerViewModel, active
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(data.profile.nickname.ifBlank { "未设置昵称" }, style = MaterialTheme.typography.titleMedium,
                                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(if (data.profile.avatar == null) "上传头像" else "更换头像",
+                                Text(if (data.profile.avatar == null) "添加头像" else "更换头像",
                                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
                         }
@@ -220,7 +220,7 @@ internal fun SettingsScreen(data: LedgerSnapshot, model: LedgerViewModel, active
         }
     }
     if (exportWarning) {
-        ConfirmDialog("导出普通备份？", "备份文件未加密，包含账本、资产和个人资料等历史数据。请在分享面板中选择可信的接收方。",
+        ConfirmDialog("导出未加密的备份？", "备份文件未加密，包含账本、资产和个人资料等历史数据。请在分享面板中选择可信的接收方。",
             "打开分享面板", { exportWarning = false }) {
             exportWarning = false
             model.exportForSharing()

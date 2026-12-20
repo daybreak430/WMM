@@ -116,7 +116,8 @@ class LedgerRepository(context: Context) {
         hasTime: Boolean = true,
     ) = withContext(Dispatchers.IO) {
         if (cents !in 1..MAX_CENTS) throw LedgerError("请输入有效金额，最多两位小数。")
-        if (day !in FIRST_DAY..LAST_DAY || occurredAt > System.currentTimeMillis()) throw LedgerError("请选择有效的发生日期和时间。")
+        if (day !in FIRST_DAY..LAST_DAY) throw LedgerError("请重新选择流水日期。")
+        if (occurredAt > System.currentTimeMillis()) throw LedgerError("流水时间不能晚于现在。")
         database.withTransaction {
             val old = id?.let { dao.entry(it) ?: throw LedgerError("流水已变更，请重新打开。") }
             if (old?.refundOfId != null) throw LedgerError("请在退款详情中编辑这笔流水。")
@@ -146,7 +147,7 @@ class LedgerRepository(context: Context) {
 
     suspend fun deleteEntry(id: String) = withContext(Dispatchers.IO) {
         database.withTransaction {
-            if (dao.refundedCents(id) > 0) throw LedgerError("这笔支出关联了退款，请先处理退款流水。")
+            if (dao.refundedCents(id) > 0) throw LedgerError("这笔支出还有关联退款。请先核对退款记录，再决定是否删除。")
             dao.deleteEntry(id)
         }
     }
@@ -181,9 +182,10 @@ class LedgerRepository(context: Context) {
     ) = withContext(Dispatchers.IO) {
         if (cents !in 1..MAX_CENTS) throw LedgerError("请输入有效的转账金额。")
         val utcDay = bookingDay(occurredAt, ZoneOffset.UTC)
-        if (day !in FIRST_DAY..LAST_DAY || occurredAt > System.currentTimeMillis() ||
-            day !in utcDay.minusDays(1)..utcDay.plusDays(1)) {
-            throw LedgerError("请选择有效的转账日期和时间。")
+        if (day !in FIRST_DAY..LAST_DAY) throw LedgerError("请重新选择转账日期。")
+        if (occurredAt > System.currentTimeMillis()) throw LedgerError("转账时间不能晚于现在。")
+        if (day !in utcDay.minusDays(1)..utcDay.plusDays(1)) {
+            throw LedgerError("转账日期与记录时间不一致，请核对日期。")
         }
         if (fromAccountId == toAccountId) throw LedgerError("转出和转入账户不能相同。")
         database.withTransaction {

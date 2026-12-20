@@ -215,13 +215,13 @@ private fun CalibrationDialog(account: Account, balance: Long, model: LedgerView
     LedgerAlertDialog(onDismissRequest = close, title = { Text("校准余额") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(account.name, style = MaterialTheme.typography.titleMedium)
-            BalanceField(input, { input = it }, if (account.isCredit) "现在的欠款" else "现在的真实余额",
+            BalanceField(input, { input = it }, if (account.isCredit) "当前欠款" else "当前余额",
                 account.isCredit, overpaid) { overpaid = it }
             if (parsed != null && parsed != account.balanceInput(balance)) {
                 val target = AccountType.valueOf(account.type).balanceFromInput(parsed)
                 Text("${account.balanceDescription(balance)} → ${account.balanceDescription(target)}")
             }
-            Text("保存后，只有这次校准之后发生的流水会增减余额。", style = MaterialTheme.typography.bodySmall)
+            Text("保存后，账户余额以这次校准为准。只有记录时间晚于校准时刻的流水才会改变余额。", style = MaterialTheme.typography.bodySmall)
         }
     }, confirmButton = {
         TextButton(onClick = {

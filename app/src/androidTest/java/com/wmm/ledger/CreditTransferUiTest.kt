@@ -114,7 +114,7 @@ class CreditTransferUiTest {
             assertEquals(-12_345L, account.baselineCents)
             ui.onNodeWithText("月付验收").performClick()
             ui.onNodeWithText("校准余额").performClick()
-            ui.onNodeWithText("现在的欠款").performTextReplacement("80")
+            ui.onNodeWithText("当前欠款").performTextReplacement("80")
             ui.onNodeWithText("溢缴").performClick()
             ui.onNodeWithText("待还 ¥123.45 → 溢缴 ¥80.00").assertIsDisplayed()
             ui.onNodeWithText("欠款").performClick()

@@ -324,7 +324,7 @@ fun StatsScreen(data: LedgerSnapshot, today: LocalDate, period: Period, day: Loc
                 item("empty-tags") {
                     Box(Modifier.padding(top = 16.dp)) {
                         GroupCard {
-                            EmptyPanel("这个期间没有流水", glyph = Glyph.CHART)
+                            EmptyPanel("所选时段内没有流水", glyph = Glyph.CHART)
                             summary.emptyPeriodTarget?.takeIf { it <= today }?.let { latest ->
                                 Hairline(16)
                                 TextButton(onClick = { chooseDay(latest) }, modifier = Modifier.fillMaxWidth()) {

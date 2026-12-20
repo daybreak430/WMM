@@ -249,7 +249,7 @@ internal fun ScheduledBillEditor(
         }
     }
     if (confirmDelete && bill != null) {
-        ConfirmDialog("删除定时账单？", "删除后将停止自动记账，已生成的流水会保留。", "删除",
+        ConfirmDialog("删除定时账单？", "删除后，这条定时账单不再生成流水。已生成的流水会保留。", "删除",
             onDismiss = { confirmDelete = false }) {
             confirmDelete = false
             model.deleteScheduledBill(bill.id, back)

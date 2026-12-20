@@ -338,7 +338,7 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
             val data = snapshot
             when {
                 openError -> Box(modifier, contentAlignment = Alignment.Center) {
-                    EmptyPanel("无法打开账本", "请重新打开应用。若仍无法打开，请保留现有应用数据。")
+                    EmptyPanel("无法打开账本", "请重新打开「记个账」。如果仍打不开，请勿清除应用数据。")
                 }
                 data == null -> Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else -> AnimatedContent(
@@ -527,9 +527,13 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
     }
 
     pendingRestore?.let { backup ->
-        ConfirmDialog("替换本机账本？", "此备份含 ${backup.entries.size} 笔收支、${backup.transfers.size} 笔转账、${backup.accounts.size} 个账户和 " +
-            "${backup.scheduledBills.size} 条定时账单。恢复会替换本机账本和定时账单，无法撤销。", "替换并恢复",
-            model::cancelRestore, { assistant.clearQuestions(); model.restore() })
+        ConfirmDialog("替换本机账本？", "备份中有 ${backup.entries.size} 笔流水、${backup.transfers.size} 笔转账、${backup.accounts.size} 个账户和 " +
+            "${backup.scheduledBills.size} 条定时账单。确认后会先清空当前 AI 对话和草稿。恢复将替换本机账本、定时账单和个人资料，并清除付款识别记录，无法撤销。", "替换并恢复",
+            model::cancelRestore, {
+                val hadConversation = assistant.questions.value.isNotEmpty() || assistant.questionDraft.value.isNotEmpty()
+                assistant.clearQuestions()
+                model.restore(clearedConversation = hadConversation)
+            })
     }
 }
 
