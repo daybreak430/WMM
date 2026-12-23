@@ -374,7 +374,7 @@ class LedgerViewModel(application: Application) : AndroidViewModel(application) 
     fun restore(clearedConversation: Boolean = false) {
         val snapshot = restorePreview.value ?: return
         restorePreview.value = null
-        fileOperation(if (clearedConversation) "恢复失败，原有账本未被覆盖。当前 AI 对话和草稿已清空。" else "恢复失败，原有账本未被覆盖。") {
+        fileOperation(if (clearedConversation) "恢复失败，原有账本未被覆盖。已保存的对话仍可在历史中查看，草稿已清空。" else "恢复失败，原有账本未被覆盖。") {
             repository.replace(snapshot)
             refreshScheduledBills()
             notify("备份已恢复")

@@ -372,10 +372,21 @@ fun TagDrillScreen(data: LedgerSnapshot, today: LocalDate, period: Period, day: 
         if (scene) it.kind == Kind.EXPENSE.name && it.sceneId == sceneId
         else it.tagId == id
     }
+    var byTag by rememberSaveable(id, scene, period, day) { mutableStateOf(false) }
+    var selected by rememberSaveable(id, scene, period, day) { mutableStateOf<String?>(null) }
+    val groups = remember(filtered, byTag) { if (byTag) filtered.groupBy { it.tagId } else emptyMap() }
+    val active = selected?.takeIf { it in groups }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    fun showTag(tag: String?) {
+        selected = tag
+        list.requestScrollToItem(0)
+    }
+    fun leave() { if (active != null) showTag(null) else back() }
+    androidx.activity.compose.BackHandler(active != null) { showTag(null) }
     val title = if (scene) data.scenes.firstOrNull { it.id == id }?.name else data.tags.firstOrNull { it.id == id }?.name
     Column {
-        PageHeader(if (unassigned) "未标场景" else title ?: "标签流水", back)
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = PagePadding, vertical = 10.dp)) {
+        PageHeader(if (unassigned) "未标场景" else title ?: "标签流水", ::leave)
+        LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(horizontal = PagePadding, vertical = 10.dp)) {
             item("summary") {
                 BalancePanel {
                     val colors = MaterialTheme.colorScheme
@@ -385,7 +396,42 @@ fun TagDrillScreen(data: LedgerSnapshot, today: LocalDate, period: Period, day: 
                     Text("${filtered.size} 笔", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            ledgerRows(filtered, data, today, edit)
+            if (scene) item("display") {
+                Column(Modifier.padding(top = 14.dp, bottom = 6.dp)) {
+                    LedgerSegments(listOf(false, true), byTag, { if (it) "按标签" else "按时间" }) {
+                        byTag = it
+                        showTag(null)
+                    }
+                }
+            }
+            if (!byTag) {
+                ledgerRows(filtered, data, today, edit)
+            } else if (active != null) {
+                val entries = groups.getValue(active)
+                item("tag-filter") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(data.tags.find { it.id == active }?.name ?: "未标标签", style = MaterialTheme.typography.titleMedium)
+                            Text("${entries.size} 笔 · ${currency(entries.sumOf { it.cents })}", style = MaterialTheme.typography.bodySmall)
+                        }
+                        TextButton(onClick = { showTag(null) }) { Text("全部标签") }
+                    }
+                }
+                ledgerRows(entries, data, today, edit)
+            } else {
+                val tags = data.tags.associateBy { it.id }
+                val totals = groups.mapValues { (_, entries) -> entries.sumOf { it.cents } }
+                items(totals.keys.sortedByDescending { totals[it] }, key = { "label:$it" }) { tagId ->
+                    val tag = tags[tagId]
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        GroupCard {
+                            LedgerRecordRow(tag?.name ?: "未标标签", null, "${groups.getValue(tagId).size} 笔",
+                                currency(totals.getValue(tagId)), false,
+                                leading = { LabelBadge(LabelStyle.from(tag?.iconKey, tag?.iconColor), 36) }) { showTag(tagId) }
+                        }
+                    }
+                }
+            }
         }
     }
 }

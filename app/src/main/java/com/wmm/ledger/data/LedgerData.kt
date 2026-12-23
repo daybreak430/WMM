@@ -141,10 +141,11 @@ interface LedgerDao {
 
 @Database(
     entities = [Tag::class, Account::class, Entry::class, Report::class, Profile::class, Scene::class, ScheduledBill::class,
-        Transfer::class, PaymentCapture::class],
-    version = 11,
+        Transfer::class, PaymentCapture::class, SavedTurn::class],
+    version = 12,
 )
 abstract class LedgerDatabase : RoomDatabase() {
+    internal abstract fun conversations(): ConversationDao
     abstract fun ledger(): LedgerDao
     abstract fun paymentCaptures(): PaymentCaptureDao
 }
@@ -238,5 +239,14 @@ internal val MIGRATION_10_11 = object : Migration(10, 11) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE entries ADD COLUMN refundOfId TEXT")
         db.execSQL("ALTER TABLE payment_captures ADD COLUMN captureType TEXT NOT NULL DEFAULT 'EXPENSE'")
+    }
+}
+
+internal val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE question_turns (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            conversation TEXT NOT NULL, provider TEXT NOT NULL, time INTEGER NOT NULL,
+            question TEXT NOT NULL, reply TEXT, error TEXT, referencesJson TEXT NOT NULL, truncated INTEGER NOT NULL)""")
+        db.execSQL("CREATE INDEX index_question_turns_conversation ON question_turns (conversation)")
     }
 }

@@ -32,12 +32,29 @@ class LedgerRepository(context: Context) {
         Room.databaseBuilder(app, LedgerDatabase::class.java, DATABASE_NAME)
             .openHelperFactory(SupportOpenHelperFactory(key))
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
-                MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
             .build()
     }
     private val dao get() = database.ledger()
     internal val captures by lazy { PaymentCaptureRepository(database, this) }
     internal val dataGeneration get() = restoreCount.get()
+
+    internal fun conversations() = kotlinx.coroutines.flow.flow {
+        database.conversations().history().collect { emit(it) }
+    }.flowOn(Dispatchers.IO)
+
+    internal suspend fun conversation(id: String) = withContext(Dispatchers.IO) { database.conversations().load(id) }
+
+    internal suspend fun saveTurn(turn: SavedTurn, generation: Long) = withContext(Dispatchers.IO) {
+        database.withTransaction {
+            // 与恢复操作串行，避免旧账本的回答写入新账本。
+            if (generation == dataGeneration) database.conversations().append(turn)
+        }
+    }
+
+    internal suspend fun deleteConversation(id: String) = withContext(Dispatchers.IO) {
+        database.conversations().delete(id)
+    }
 
     suspend fun observe() = withContext(Dispatchers.IO) {
         database.invalidationTracker.createFlow("entries", "tags", "accounts", "reports", "profile", "scenes", "scheduled_bills",
@@ -364,6 +381,7 @@ class LedgerRepository(context: Context) {
 
     suspend fun replace(snapshot: LedgerSnapshot) = withContext(Dispatchers.IO) {
         database.withTransaction {
+            database.conversations().clear()
             dao.clearEntries()
             database.paymentCaptures().clear()
             dao.clearTransfers()

@@ -258,6 +258,7 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
             }
         }
     }
+    LaunchedEffect(assistant) { assistant.feedback.collect { snackbar.showSnackbar(it, withDismissAction = true) } }
     LaunchedEffect(model) { model.feedback.collect { snackbar.showSnackbar(it, withDismissAction = true) } }
     LaunchedEffect(model, today, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { model.refreshScheduledBills() }
@@ -384,7 +385,10 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
                                             Tab.STATS -> StatsScreen(data, today, period, day, { periodName = it.name }, {
                                                 dayText = it.toString()
                                                 followToday = it == today
-                                            }, { route = "tag:$it" }, { route = "scene:${it.orEmpty()}" }, bottomInset)
+                                            }, { navState.removeState("drill"); route = "tag:$it" }, {
+                                                navState.removeState("drill")
+                                                route = "scene:${it.orEmpty()}"
+                                            }, bottomInset)
                                         }
                                     }
                                 }
@@ -459,11 +463,14 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
                                     current == "ask" -> navState.SaveableStateProvider("ask") {
                                         val question by assistant.questionDraft.collectAsStateWithLifecycle()
                                         val suggestions by assistant.suggestions.collectAsStateWithLifecycle()
+                                        val history by assistant.history.collectAsStateWithLifecycle()
+                                        val switching by assistant.switching.collectAsStateWithLifecycle()
                                         LedgerQuestionScreen(questionTurns, question, assistant::editQuestion,
                                             provider, provider in keys, assistant.hasConsent(provider),
                                             ::back, openModel = { parent = current; route = "model" },
                                             submit = { question, consent -> assistant.ask(question, provider, consent) },
                                             evidence = { parent = current; route = "ask-evidence:$it" }, clear = assistant::clearQuestions,
+                                            history = history, switching = switching, openConversation = assistant::openConversation,
                                             suggestions = suggestions, refreshSuggestions = { assistant.suggest(provider, it) })
                                     }
                                     current.startsWith("ask-evidence:") -> {
@@ -503,7 +510,7 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
                                             LaunchedEffect(current) { if (route == current) back() }
                                         }
                                     }
-                                    current.startsWith("tag:") || current.startsWith("scene:") -> {
+                                    current.startsWith("tag:") || current.startsWith("scene:") -> navState.SaveableStateProvider("drill") {
                                         TagDrillScreen(data, today, period, day, current.substringAfter(':'),
                                             scene = current.startsWith("scene:"), back = ::back) {
                                             parent = current
@@ -528,10 +535,10 @@ private fun LedgerApp(model: LedgerViewModel, appearance: Appearance, incomingCa
 
     pendingRestore?.let { backup ->
         ConfirmDialog("替换本机账本？", "备份中有 ${backup.entries.size} 笔流水、${backup.transfers.size} 笔转账、${backup.accounts.size} 个账户和 " +
-            "${backup.scheduledBills.size} 条定时账单。确认后会先清空当前 AI 对话和草稿。恢复将替换本机账本、定时账单和个人资料，并清除付款识别记录，无法撤销。", "替换并恢复",
+            "${backup.scheduledBills.size} 条定时账单。确认后会清空草稿，恢复成功后将删除全部 AI 历史对话。恢复将替换本机账本、定时账单和个人资料，并清除付款识别记录，无法撤销。", "替换并恢复",
             model::cancelRestore, {
                 val hadConversation = assistant.questions.value.isNotEmpty() || assistant.questionDraft.value.isNotEmpty()
-                assistant.clearQuestions()
+                assistant.resetForRestore()
                 model.restore(clearedConversation = hadConversation)
             })
     }

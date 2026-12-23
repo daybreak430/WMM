@@ -1,6 +1,11 @@
 package com.wmm.ledger
 
 import android.app.Application
+import com.wmm.ledger.data.SavedTurn
+import java.util.UUID
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.receiveAsFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wmm.ledger.data.LedgerAnswer
@@ -24,7 +29,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal data class QuestionTurn(val id: Long, val question: String, val answer: LedgerAnswer? = null, val error: String? = null)
+internal data class QuestionTurn(val id: Long, val question: String, val answer: LedgerAnswer? = null, val error: String? = null,
+    val provider: String? = null)
 internal data class QuestionSuggestionsState(val items: List<String> = emptyList(), val loading: Boolean = false,
     val error: String? = null)
 
@@ -39,6 +45,15 @@ internal class LedgerAssistantViewModel(application: Application) : AndroidViewM
     val questions = turns.asStateFlow()
     private val draft = MutableStateFlow("")
     val questionDraft = draft.asStateFlow()
+    private val messages = Channel<String>(Channel.BUFFERED)
+    val feedback = messages.receiveAsFlow()
+    val history = repository.conversations().catch { messages.trySend("无法读取历史对话，请重新打开。") }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000, 0), emptyList())
+    private var conversationId = UUID.randomUUID().toString()
+    private var newDraft = ""
+    private val drafts = mutableMapOf<String, String>()
+    private val loading = MutableStateFlow(false)
+    val switching = loading.asStateFlow()
     private var nextId = 0L
     private var questionJob: Job? = null
     private val suggestionState = MutableStateFlow(QuestionSuggestionsState())
@@ -74,29 +89,95 @@ internal class LedgerAssistantViewModel(application: Application) : AndroidViewM
         }
     }
 
-    fun ask(question: String, provider: Provider, consent: Boolean = false) {
-        if (questionJob?.isActive == true || question.isBlank()) return
-        val turn = QuestionTurn(++nextId, question.trim().take(1_000))
-        val history = turns.value.mapNotNull { previous -> previous.answer?.let { QuestionContext(previous.question, it.text) } }.takeLast(2)
-        turns.value = (turns.value + turn).takeLast(12)
+    fun openConversation(id: String?) {
+        if (loading.value || questionJob?.isActive == true || id == conversationId) return
+        loading.value = true
         questionJob = viewModelScope.launch {
             try {
-                if (consent) withContext(Dispatchers.IO) { repository.secrets.setQuestionConsent(provider) }
-                val answer = repository.askQuestion(turn.question, history, provider)
-                turns.value = turns.value.map { if (it.id == turn.id) it.copy(answer = answer) else it }
+                val loaded = if (id == null) emptyList() else withContext(Dispatchers.Default) {
+                    repository.conversation(id).map {
+                        QuestionTurn(it.id, it.question, it.answer(), it.error, it.provider)
+                    }
+                }
+                if (id != null && loaded.isEmpty()) throw LedgerError("对话已删除。")
+                if (turns.value.isEmpty()) newDraft = draft.value
+                else if (draft.value.isNotBlank()) drafts[conversationId] = draft.value
+                conversationId = id ?: UUID.randomUUID().toString()
+                nextId = maxOf(nextId, loaded.lastOrNull()?.id ?: 0L)
+                turns.value = loaded
+                draft.value = if (id == null) newDraft.also { newDraft = "" } else drafts.remove(id).orEmpty()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                val message = (error as? LedgerError)?.display ?: "暂时无法回答，请稍后重试。"
-                turns.value = turns.value.map { if (it.id == turn.id) it.copy(error = message) else it }
+                messages.trySend("无法打开对话，请重试。")
+            } finally {
+                loading.value = false
             }
         }
     }
 
+    fun ask(question: String, provider: Provider, consent: Boolean = false) {
+        if (questionJob?.isActive == true || question.isBlank()) return
+        val turn = QuestionTurn(++nextId, question.trim().take(1_000), provider = provider.name)
+        val generation = repository.dataGeneration
+        val id = conversationId
+        val history = turns.value.contextFor(provider)
+        turns.value = turns.value + turn
+        questionJob = viewModelScope.launch {
+            val completed = try {
+                if (consent) withContext(Dispatchers.IO) { repository.secrets.setQuestionConsent(provider) }
+                turn.copy(answer = repository.askQuestion(turn.question, history, provider))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                turn.copy(error = (error as? LedgerError)?.display ?: "暂时无法回答，请稍后重试。")
+            }
+            if (id != conversationId || generation != repository.dataGeneration) return@launch
+            try {
+                withContext(Dispatchers.IO) {
+                    repository.saveTurn(SavedTurn.create(id, provider, turn.question, completed.answer, completed.error), generation)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                messages.trySend("本轮对话未保存，离开后将丢失。")
+            }
+            if (id == conversationId) turns.value = turns.value.map { if (it.id == turn.id) completed else it }
+        }
+    }
+
     fun clearQuestions() {
+        val id = conversationId
+        resetConversation()
+        viewModelScope.launch {
+            try {
+                repository.deleteConversation(id)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                messages.trySend("删除失败，请在历史对话中重新打开后再试。")
+            }
+        }
+    }
+
+    fun resetForRestore() {
+        drafts.clear()
+        newDraft = ""
+        resetConversation()
+    }
+
+    private fun resetConversation() {
         questionJob?.cancel()
         questionJob = null
+        loading.value = false
+        conversationId = UUID.randomUUID().toString()
         turns.value = emptyList()
         draft.value = ""
     }
 }
+
+internal fun List<QuestionTurn>.contextFor(provider: Provider): List<QuestionContext> =
+    asReversed().asSequence()
+        .filter { it.provider == provider.name }
+        .mapNotNull { turn -> turn.answer?.let { QuestionContext(turn.question, it.text) } }
+        .take(2).toList().asReversed()
